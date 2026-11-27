@@ -1,0 +1,57 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: "0.12.21"
+          enable-cache: true
+      - name: Install
+        run: uv sync --locked
+      - name: Lint
+        run: uv run ruff check .
+      - name: Format
+        run: uv run ruff format --check .
+      - name: Tests
+        run: uv run pytest
+
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Write throwaway env file
+        run: |
+          {
+            echo "POSTGRES_DB=paper_radar"
+            echo "POSTGRES_USER=paper_radar"
+            echo "POSTGRES_PASSWORD=ci-only"
+            echo "S3_ACCESS_KEY=ci-only"
+            echo "S3_SECRET_KEY=ci-only-secret"
+            echo "S3_BUCKET=paper-radar"
+          } > ci.env
+      - name: Start services
+        run: docker compose --env-file ci.env up -d --wait --wait-timeout 180
+      - name: Show status
+        if: always()
+        run: docker compose --env-file ci.env ps -a
+      - name: Logs on failure
+        if: failure()
+        run: docker compose --env-file ci.env logs
+      - name: Stop
+        if: always()
+        run: docker compose --env-file ci.env down --volumes
