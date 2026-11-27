@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+.env
+.venv/
+/data/
+/outputs/
+/models/
+__pycache__/
+*.parquet
+*.onnx
