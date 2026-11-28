@@ -5,12 +5,17 @@ description = "Semantic search over arXiv papers, refreshed daily."
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "psycopg[binary]==3.3.9",
+]
 
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.6",
+]
+spark = [
+    "pyspark==4.2.1",
 ]
 
 [build-system]
@@ -24,10 +29,17 @@ target-version = "py311"
 [tool.ruff.lint]
 # No C4 or PERF rules: they push towards comprehensions, which the project avoids.
 select = ["E", "F", "W", "I", "B", "UP", "N", "S", "RUF"]
+# "F" for pyspark.sql.functions is the usual alias.
+ignore = ["N812"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106"]
+# SQL identifiers there come from module constants only.
+"src/paper_radar/storage/postgres.py" = ["S608"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra --strict-markers"
+addopts = "-ra --strict-markers -m 'not integration'"
+markers = [
+    "integration: needs the docker compose services",
+]
