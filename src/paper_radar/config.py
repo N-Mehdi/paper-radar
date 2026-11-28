@@ -19,8 +19,10 @@ REQUIRED_VARS = (
     "S3_SECRET_KEY",
     "S3_BUCKET",
     "QDRANT_URL",
-    "ARXIV_CONTACT",
 )
+
+# Needed only by the OAI-PMH client.
+OPTIONAL_VARS = ("ARXIV_CONTACT",)
 
 PROJECT_URL = "https://github.com/N-Mehdi/paper-radar"
 
@@ -61,6 +63,8 @@ class Settings:
 
     @property
     def arxiv_user_agent(self) -> str:
+        if self.arxiv_contact == "":
+            raise MissingSettingError("missing environment variables: ARXIV_CONTACT")
         return f"paper-radar/{__version__} (+{PROJECT_URL}; mailto:{self.arxiv_contact})"
 
 
@@ -79,6 +83,9 @@ def load_settings(environ: Mapping[str, str] | None = None) -> Settings:
             values[name] = value
     if missing:
         raise MissingSettingError("missing environment variables: " + ", ".join(missing))
+
+    for name in OPTIONAL_VARS:
+        values[name] = environ.get(name, "").strip()
 
     port_text = values["POSTGRES_PORT"]
     if not port_text.isdigit():
