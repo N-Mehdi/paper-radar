@@ -1,11 +1,16 @@
 import pytest
 
-from paper_radar.config import REQUIRED_VARS, MissingSettingError, load_settings
+from paper_radar.config import (
+    OPTIONAL_VARS,
+    REQUIRED_VARS,
+    MissingSettingError,
+    load_settings,
+)
 
 
 def full_env():
     env = {}
-    for name in REQUIRED_VARS:
+    for name in REQUIRED_VARS + OPTIONAL_VARS:
         env[name] = "value-" + name.lower()
     env["POSTGRES_PORT"] = "5432"
     env["POSTGRES_PASSWORD"] = "pg-secret-value"
@@ -51,3 +56,11 @@ def test_user_agent_has_contact_and_project():
     assert agent.startswith("paper-radar/")
     assert "mailto:someone@example.org" in agent
     assert "github.com/N-Mehdi/paper-radar" in agent
+
+
+def test_contact_is_optional_until_user_agent_is_needed():
+    env = full_env()
+    del env["ARXIV_CONTACT"]
+    settings = load_settings(env)
+    with pytest.raises(MissingSettingError):
+        _ = settings.arxiv_user_agent
