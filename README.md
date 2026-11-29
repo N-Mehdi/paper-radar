@@ -1,5 +1,31 @@
 # paper-radar
 
+## Data sources
+
+- Initial load: arXiv metadata snapshot published on Kaggle (`Cornell-University/arxiv`, CC0).
+- Daily updates: arXiv OAI-PMH (`https://oaipmh.arxiv.org/oai`, format `arXivRaw`).
+  The client sends at most one request every 5 seconds over a single connection, with a
+  descriptive User-Agent, and stops on HTTP 403. Only metadata (CC0) is stored, never PDFs.
+
+Thank you to arXiv for use of its open access interoperability.
+
+## Daily pipeline
+
+The Airflow DAG `paper_radar_daily` runs at 08:00 UTC and handles the previous UTC day:
+
+1. `harvest`: all records with that OAI datestamp, written to
+   `s3://<bucket>/arxiv/daily/date=YYYY-MM-DD/records.parquet`. The snapshot prefix
+   `arxiv/snapshot/` is never written by the DAG.
+2. `quality_checks`: schema, empty fields, duplicates, datestamps, and volume on
+   announcement days (holiday list in `src/paper_radar/quality/arxiv_calendar.py`, to
+   update each year).
+3. `load_postgres`: idempotent merge on `(arxiv_id, version)`. A record with OAI status
+   `deleted` sets `papers.deleted_at` (its datestamp) on every version of that paper, and the
+   view `papers_latest` leaves it out. Rows are kept. A later record with a newer
+   `update_date` lists the paper again.
+
+Catchup is on: days missed while the machine was off run one after the other on restart.
+
 ## Local maintenance
 
 ### SeaweedFS: reclaim space from overwritten files
