@@ -46,6 +46,8 @@ ignore = ["N812"]
 "tests/**" = ["S101", "S105", "S106"]
 # SQL identifiers there come from module constants only.
 "src/paper_radar/storage/postgres.py" = ["S608"]
+# Kaggle scripts run git with fixed arguments.
+"kaggle/**" = ["S603", "S607"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
