@@ -15,6 +15,11 @@ dependencies = [
 ]
 
 [dependency-groups]
+analysis = [
+    "huggingface-hub==2.4.0",
+    "matplotlib==3.11.2",
+    "tokenizers==0.23.3",
+]
 dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.6",
