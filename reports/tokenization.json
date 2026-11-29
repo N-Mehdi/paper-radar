@@ -1,0 +1,923 @@
+{
+  "model": "BAAI/bge-base-en-v1.5",
+  "revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
+  "measured_at": "2026-11-29T12:22:41+00:00",
+  "papers": 3269967,
+  "text": "title + ' ' + abstract, special tokens [CLS] and [SEP] included",
+  "documents": {
+    "raw": {
+      "documents": 3269967,
+      "mean": 233.9,
+      "max": 1609,
+      "p50": 225,
+      "p90": 366,
+      "p95": 407,
+      "p99": 505,
+      "limits": {
+        "128": {
+          "truncated_share": 0.8525,
+          "tokens_lost_share": 0.474,
+          "cost_vs_512_linear": 0.527,
+          "cost_vs_512_attention": 0.24
+        },
+        "256": {
+          "truncated_share": 0.3827,
+          "tokens_lost_share": 0.1309,
+          "cost_vs_512_linear": 0.871,
+          "cost_vs_512_attention": 0.7
+        },
+        "384": {
+          "truncated_share": 0.0742,
+          "tokens_lost_share": 0.0192,
+          "cost_vs_512_linear": 0.983,
+          "cost_vs_512_attention": 0.948
+        },
+        "512": {
+          "truncated_share": 0.0088,
+          "tokens_lost_share": 0.0026,
+          "cost_vs_512_linear": 1.0,
+          "cost_vs_512_attention": 1.0
+        }
+      }
+    },
+    "norm": {
+      "documents": 3269967,
+      "mean": 225.3,
+      "max": 1225,
+      "p50": 219,
+      "p90": 353,
+      "p95": 387,
+      "p99": 450,
+      "limits": {
+        "128": {
+          "truncated_share": 0.8409,
+          "tokens_lost_share": 0.4558,
+          "cost_vs_512_linear": 0.544,
+          "cost_vs_512_attention": 0.258
+        },
+        "256": {
+          "truncated_share": 0.3564,
+          "tokens_lost_share": 0.1117,
+          "cost_vs_512_linear": 0.889,
+          "cost_vs_512_attention": 0.737
+        },
+        "384": {
+          "truncated_share": 0.0535,
+          "tokens_lost_share": 0.0095,
+          "cost_vs_512_linear": 0.991,
+          "cost_vs_512_attention": 0.971
+        },
+        "512": {
+          "truncated_share": 0.0017,
+          "tokens_lost_share": 0.0003,
+          "cost_vs_512_linear": 1.0,
+          "cost_vs_512_attention": 1.0
+        }
+      }
+    },
+    "nomath": {
+      "documents": 3269967,
+      "mean": 218.1,
+      "max": 1247,
+      "p50": 213,
+      "p90": 343,
+      "p95": 375,
+      "p99": 430,
+      "limits": {
+        "128": {
+          "truncated_share": 0.822,
+          "tokens_lost_share": 0.4411,
+          "cost_vs_512_linear": 0.559,
+          "cost_vs_512_attention": 0.272
+        },
+        "256": {
+          "truncated_share": 0.3319,
+          "tokens_lost_share": 0.1,
+          "cost_vs_512_linear": 0.9,
+          "cost_vs_512_attention": 0.76
+        },
+        "384": {
+          "truncated_share": 0.0386,
+          "tokens_lost_share": 0.0061,
+          "cost_vs_512_linear": 0.994,
+          "cost_vs_512_attention": 0.981
+        },
+        "512": {
+          "truncated_share": 0.0009,
+          "tokens_lost_share": 0.0002,
+          "cost_vs_512_linear": 1.0,
+          "cost_vs_512_attention": 1.0
+        }
+      }
+    }
+  },
+  "abstracts": {
+    "raw": {
+      "documents": 3269967,
+      "mean": 218.3,
+      "max": 1597,
+      "p50": 210,
+      "p90": 349,
+      "p95": 388,
+      "p99": 483,
+      "limits": {
+        "128": {
+          "truncated_share": 0.8086,
+          "tokens_lost_share": 0.4466,
+          "cost_vs_512_linear": 0.555,
+          "cost_vs_512_attention": 0.263
+        },
+        "256": {
+          "truncated_share": 0.3265,
+          "tokens_lost_share": 0.1117,
+          "cost_vs_512_linear": 0.89,
+          "cost_vs_512_attention": 0.733
+        },
+        "384": {
+          "truncated_share": 0.0534,
+          "tokens_lost_share": 0.0146,
+          "cost_vs_512_linear": 0.987,
+          "cost_vs_512_attention": 0.959
+        },
+        "512": {
+          "truncated_share": 0.0063,
+          "tokens_lost_share": 0.002,
+          "cost_vs_512_linear": 1.0,
+          "cost_vs_512_attention": 1.0
+        }
+      }
+    },
+    "norm": {
+      "documents": 3269967,
+      "mean": 210.1,
+      "max": 1212,
+      "p50": 204,
+      "p90": 336,
+      "p95": 369,
+      "p99": 429,
+      "limits": {
+        "128": {
+          "truncated_share": 0.7951,
+          "tokens_lost_share": 0.4275,
+          "cost_vs_512_linear": 0.573,
+          "cost_vs_512_attention": 0.283
+        },
+        "256": {
+          "truncated_share": 0.3009,
+          "tokens_lost_share": 0.0928,
+          "cost_vs_512_linear": 0.907,
+          "cost_vs_512_attention": 0.772
+        },
+        "384": {
+          "truncated_share": 0.0343,
+          "tokens_lost_share": 0.006,
+          "cost_vs_512_linear": 0.994,
+          "cost_vs_512_attention": 0.981
+        },
+        "512": {
+          "truncated_share": 0.0009,
+          "tokens_lost_share": 0.0002,
+          "cost_vs_512_linear": 1.0,
+          "cost_vs_512_attention": 1.0
+        }
+      }
+    },
+    "nomath": {
+      "documents": 3269967,
+      "mean": 203.0,
+      "max": 1234,
+      "p50": 198,
+      "p90": 326,
+      "p95": 357,
+      "p99": 409,
+      "limits": {
+        "128": {
+          "truncated_share": 0.7737,
+          "tokens_lost_share": 0.4124,
+          "cost_vs_512_linear": 0.588,
+          "cost_vs_512_attention": 0.299
+        },
+        "256": {
+          "truncated_share": 0.278,
+          "tokens_lost_share": 0.0817,
+          "cost_vs_512_linear": 0.918,
+          "cost_vs_512_attention": 0.796
+        },
+        "384": {
+          "truncated_share": 0.0222,
+          "tokens_lost_share": 0.0035,
+          "cost_vs_512_linear": 0.997,
+          "cost_vs_512_attention": 0.988
+        },
+        "512": {
+          "truncated_share": 0.0005,
+          "tokens_lost_share": 0.0001,
+          "cost_vs_512_linear": 1.0,
+          "cost_vs_512_attention": 1.0
+        }
+      }
+    }
+  },
+  "title_queries": {
+    "instruction_tokens": 8,
+    "without_instruction": {
+      "documents": 3269967,
+      "mean": 17.3,
+      "max": 146,
+      "p50": 16,
+      "p90": 25,
+      "p95": 28,
+      "p99": 36,
+      "limits": {
+        "128": {
+          "truncated_share": 0.0,
+          "tokens_lost_share": 0.0,
+          "cost_vs_512_linear": 1.0,
+          "cost_vs_512_attention": 1.0
+        },
+        "256": {
+          "truncated_share": 0.0,
+          "tokens_lost_share": 0.0,
+          "cost_vs_512_linear": 1.0,
+          "cost_vs_512_attention": 1.0
+        },
+        "384": {
+          "truncated_share": 0.0,
+          "tokens_lost_share": 0.0,
+          "cost_vs_512_linear": 1.0,
+          "cost_vs_512_attention": 1.0
+        },
+        "512": {
+          "truncated_share": 0.0,
+          "tokens_lost_share": 0.0,
+          "cost_vs_512_linear": 1.0,
+          "cost_vs_512_attention": 1.0
+        }
+      }
+    },
+    "with_instruction": {
+      "documents": 3269967,
+      "mean": 25.3,
+      "max": 154,
+      "p50": 24,
+      "p90": 33,
+      "p95": 36,
+      "p99": 44,
+      "limits": {
+        "128": {
+          "truncated_share": 0.0,
+          "tokens_lost_share": 0.0,
+          "cost_vs_512_linear": 1.0,
+          "cost_vs_512_attention": 1.0
+        },
+        "256": {
+          "truncated_share": 0.0,
+          "tokens_lost_share": 0.0,
+          "cost_vs_512_linear": 1.0,
+          "cost_vs_512_attention": 1.0
+        },
+        "384": {
+          "truncated_share": 0.0,
+          "tokens_lost_share": 0.0,
+          "cost_vs_512_linear": 1.0,
+          "cost_vs_512_attention": 1.0
+        },
+        "512": {
+          "truncated_share": 0.0,
+          "tokens_lost_share": 0.0,
+          "cost_vs_512_linear": 1.0,
+          "cost_vs_512_attention": 1.0
+        }
+      }
+    }
+  },
+  "latex": {
+    "papers_with_math": 0.2954,
+    "papers_with_latex": 0.3572,
+    "math_token_share": 0.0677,
+    "normalization_saving": 0.0366,
+    "normalization_saving_in_latex_papers": 0.0908,
+    "unk_per_token": {
+      "raw": 0.0,
+      "norm": 0.0,
+      "nomath": 0.0
+    }
+  },
+  "by_year": [
+    {
+      "year": 1991,
+      "papers": 306,
+      "median_norm": 128,
+      "p95_norm": 245,
+      "p99_norm": 285,
+      "over_256_norm": 0.0327,
+      "over_512_norm": 0.0,
+      "with_math": 0.5588,
+      "math_token_share": 0.1047,
+      "normalization_saving": 0.0511
+    },
+    {
+      "year": 1992,
+      "papers": 3261,
+      "median_norm": 134,
+      "p95_norm": 283,
+      "p99_norm": 355,
+      "over_256_norm": 0.0788,
+      "over_512_norm": 0.0,
+      "with_math": 0.5679,
+      "math_token_share": 0.1268,
+      "normalization_saving": 0.0596
+    },
+    {
+      "year": 1993,
+      "papers": 6741,
+      "median_norm": 139,
+      "p95_norm": 293,
+      "p99_norm": 365,
+      "over_256_norm": 0.0932,
+      "over_512_norm": 0.0003,
+      "with_math": 0.5378,
+      "math_token_share": 0.1248,
+      "normalization_saving": 0.0598
+    },
+    {
+      "year": 1994,
+      "papers": 10088,
+      "median_norm": 143,
+      "p95_norm": 311,
+      "p99_norm": 393,
+      "over_256_norm": 0.1179,
+      "over_512_norm": 0.0007,
+      "with_math": 0.5278,
+      "math_token_share": 0.1282,
+      "normalization_saving": 0.0604
+    },
+    {
+      "year": 1995,
+      "papers": 13002,
+      "median_norm": 147,
+      "p95_norm": 323,
+      "p99_norm": 411,
+      "over_256_norm": 0.1262,
+      "over_512_norm": 0.0005,
+      "with_math": 0.5066,
+      "math_token_share": 0.1167,
+      "normalization_saving": 0.056
+    },
+    {
+      "year": 1996,
+      "papers": 15865,
+      "median_norm": 147,
+      "p95_norm": 332,
+      "p99_norm": 414,
+      "over_256_norm": 0.1337,
+      "over_512_norm": 0.0006,
+      "with_math": 0.418,
+      "math_token_share": 0.092,
+      "normalization_saving": 0.0436
+    },
+    {
+      "year": 1997,
+      "papers": 19624,
+      "median_norm": 151,
+      "p95_norm": 340,
+      "p99_norm": 418,
+      "over_256_norm": 0.1458,
+      "over_512_norm": 0.0007,
+      "with_math": 0.2986,
+      "math_token_share": 0.0602,
+      "normalization_saving": 0.0284
+    },
+    {
+      "year": 1998,
+      "papers": 24167,
+      "median_norm": 152,
+      "p95_norm": 345,
+      "p99_norm": 417,
+      "over_256_norm": 0.1569,
+      "over_512_norm": 0.0007,
+      "with_math": 0.2765,
+      "math_token_share": 0.0564,
+      "normalization_saving": 0.028
+    },
+    {
+      "year": 1999,
+      "papers": 27695,
+      "median_norm": 155,
+      "p95_norm": 347,
+      "p99_norm": 419,
+      "over_256_norm": 0.1617,
+      "over_512_norm": 0.0005,
+      "with_math": 0.2441,
+      "math_token_share": 0.0502,
+      "normalization_saving": 0.0262
+    },
+    {
+      "year": 2000,
+      "papers": 30587,
+      "median_norm": 156,
+      "p95_norm": 348,
+      "p99_norm": 420,
+      "over_256_norm": 0.166,
+      "over_512_norm": 0.0005,
+      "with_math": 0.2371,
+      "math_token_share": 0.0504,
+      "normalization_saving": 0.0273
+    },
+    {
+      "year": 2001,
+      "papers": 33197,
+      "median_norm": 159,
+      "p95_norm": 353,
+      "p99_norm": 430,
+      "over_256_norm": 0.1715,
+      "over_512_norm": 0.0006,
+      "with_math": 0.2412,
+      "math_token_share": 0.0515,
+      "normalization_saving": 0.0276
+    },
+    {
+      "year": 2002,
+      "papers": 36102,
+      "median_norm": 158,
+      "p95_norm": 352,
+      "p99_norm": 427,
+      "over_256_norm": 0.171,
+      "over_512_norm": 0.0006,
+      "with_math": 0.2173,
+      "math_token_share": 0.0478,
+      "normalization_saving": 0.0258
+    },
+    {
+      "year": 2003,
+      "papers": 39409,
+      "median_norm": 161,
+      "p95_norm": 356,
+      "p99_norm": 430,
+      "over_256_norm": 0.1807,
+      "over_512_norm": 0.001,
+      "with_math": 0.2392,
+      "math_token_share": 0.0534,
+      "normalization_saving": 0.0288
+    },
+    {
+      "year": 2004,
+      "papers": 43708,
+      "median_norm": 162,
+      "p95_norm": 357,
+      "p99_norm": 430,
+      "over_256_norm": 0.1847,
+      "over_512_norm": 0.0011,
+      "with_math": 0.235,
+      "math_token_share": 0.0532,
+      "normalization_saving": 0.0285
+    },
+    {
+      "year": 2005,
+      "papers": 46827,
+      "median_norm": 165,
+      "p95_norm": 363,
+      "p99_norm": 439,
+      "over_256_norm": 0.1936,
+      "over_512_norm": 0.0011,
+      "with_math": 0.2329,
+      "math_token_share": 0.0532,
+      "normalization_saving": 0.0289
+    },
+    {
+      "year": 2006,
+      "papers": 50224,
+      "median_norm": 167,
+      "p95_norm": 366,
+      "p99_norm": 437,
+      "over_256_norm": 0.2018,
+      "over_512_norm": 0.0013,
+      "with_math": 0.2357,
+      "math_token_share": 0.0559,
+      "normalization_saving": 0.0301
+    },
+    {
+      "year": 2007,
+      "papers": 55638,
+      "median_norm": 167,
+      "p95_norm": 366,
+      "p99_norm": 438,
+      "over_256_norm": 0.1992,
+      "over_512_norm": 0.0011,
+      "with_math": 0.2299,
+      "math_token_share": 0.0538,
+      "normalization_saving": 0.029
+    },
+    {
+      "year": 2008,
+      "papers": 58915,
+      "median_norm": 171,
+      "p95_norm": 369,
+      "p99_norm": 438,
+      "over_256_norm": 0.2109,
+      "over_512_norm": 0.001,
+      "with_math": 0.2421,
+      "math_token_share": 0.057,
+      "normalization_saving": 0.0304
+    },
+    {
+      "year": 2009,
+      "papers": 64046,
+      "median_norm": 173,
+      "p95_norm": 373,
+      "p99_norm": 443,
+      "over_256_norm": 0.2172,
+      "over_512_norm": 0.0013,
+      "with_math": 0.2311,
+      "math_token_share": 0.055,
+      "normalization_saving": 0.0296
+    },
+    {
+      "year": 2010,
+      "papers": 70125,
+      "median_norm": 178,
+      "p95_norm": 385,
+      "p99_norm": 459,
+      "over_256_norm": 0.2281,
+      "over_512_norm": 0.0024,
+      "with_math": 0.2356,
+      "math_token_share": 0.0562,
+      "normalization_saving": 0.0312
+    },
+    {
+      "year": 2011,
+      "papers": 76574,
+      "median_norm": 180,
+      "p95_norm": 385,
+      "p99_norm": 458,
+      "over_256_norm": 0.2365,
+      "over_512_norm": 0.0024,
+      "with_math": 0.2311,
+      "math_token_share": 0.057,
+      "normalization_saving": 0.0324
+    },
+    {
+      "year": 2012,
+      "papers": 84603,
+      "median_norm": 184,
+      "p95_norm": 387,
+      "p99_norm": 460,
+      "over_256_norm": 0.2456,
+      "over_512_norm": 0.0024,
+      "with_math": 0.2255,
+      "math_token_share": 0.0567,
+      "normalization_saving": 0.0318
+    },
+    {
+      "year": 2013,
+      "papers": 92641,
+      "median_norm": 187,
+      "p95_norm": 383,
+      "p99_norm": 457,
+      "over_256_norm": 0.2509,
+      "over_512_norm": 0.0023,
+      "with_math": 0.2556,
+      "math_token_share": 0.0654,
+      "normalization_saving": 0.036
+    },
+    {
+      "year": 2014,
+      "papers": 97517,
+      "median_norm": 193,
+      "p95_norm": 383,
+      "p99_norm": 454,
+      "over_256_norm": 0.2691,
+      "over_512_norm": 0.0021,
+      "with_math": 0.3469,
+      "math_token_share": 0.0878,
+      "normalization_saving": 0.0465
+    },
+    {
+      "year": 2015,
+      "papers": 105280,
+      "median_norm": 198,
+      "p95_norm": 384,
+      "p99_norm": 452,
+      "over_256_norm": 0.2789,
+      "over_512_norm": 0.0021,
+      "with_math": 0.36,
+      "math_token_share": 0.0912,
+      "normalization_saving": 0.0481
+    },
+    {
+      "year": 2016,
+      "papers": 113380,
+      "median_norm": 203,
+      "p95_norm": 384,
+      "p99_norm": 451,
+      "over_256_norm": 0.2924,
+      "over_512_norm": 0.0018,
+      "with_math": 0.3577,
+      "math_token_share": 0.0893,
+      "normalization_saving": 0.0473
+    },
+    {
+      "year": 2017,
+      "papers": 123523,
+      "median_norm": 207,
+      "p95_norm": 384,
+      "p99_norm": 451,
+      "over_256_norm": 0.3068,
+      "over_512_norm": 0.0018,
+      "with_math": 0.3602,
+      "math_token_share": 0.0901,
+      "normalization_saving": 0.0478
+    },
+    {
+      "year": 2018,
+      "papers": 140616,
+      "median_norm": 213,
+      "p95_norm": 383,
+      "p99_norm": 448,
+      "over_256_norm": 0.3224,
+      "over_512_norm": 0.0018,
+      "with_math": 0.3412,
+      "math_token_share": 0.0825,
+      "normalization_saving": 0.0443
+    },
+    {
+      "year": 2019,
+      "papers": 155866,
+      "median_norm": 217,
+      "p95_norm": 382,
+      "p99_norm": 446,
+      "over_256_norm": 0.3347,
+      "over_512_norm": 0.0017,
+      "with_math": 0.3268,
+      "math_token_share": 0.078,
+      "normalization_saving": 0.0421
+    },
+    {
+      "year": 2020,
+      "papers": 178329,
+      "median_norm": 226,
+      "p95_norm": 386,
+      "p99_norm": 448,
+      "over_256_norm": 0.3653,
+      "over_512_norm": 0.0016,
+      "with_math": 0.3132,
+      "math_token_share": 0.072,
+      "normalization_saving": 0.0389
+    },
+    {
+      "year": 2021,
+      "papers": 181630,
+      "median_norm": 231,
+      "p95_norm": 386,
+      "p99_norm": 448,
+      "over_256_norm": 0.3863,
+      "over_512_norm": 0.0016,
+      "with_math": 0.3046,
+      "math_token_share": 0.0692,
+      "normalization_saving": 0.0375
+    },
+    {
+      "year": 2022,
+      "papers": 185692,
+      "median_norm": 235,
+      "p95_norm": 388,
+      "p99_norm": 447,
+      "over_256_norm": 0.4021,
+      "over_512_norm": 0.0015,
+      "with_math": 0.3048,
+      "math_token_share": 0.0691,
+      "normalization_saving": 0.0377
+    },
+    {
+      "year": 2023,
+      "papers": 208492,
+      "median_norm": 241,
+      "p95_norm": 388,
+      "p99_norm": 447,
+      "over_256_norm": 0.4276,
+      "over_512_norm": 0.0016,
+      "with_math": 0.2885,
+      "math_token_share": 0.0633,
+      "normalization_saving": 0.0351
+    },
+    {
+      "year": 2024,
+      "papers": 244029,
+      "median_norm": 246,
+      "p95_norm": 388,
+      "p99_norm": 447,
+      "over_256_norm": 0.4486,
+      "over_512_norm": 0.0016,
+      "with_math": 0.271,
+      "math_token_share": 0.0577,
+      "normalization_saving": 0.0324
+    },
+    {
+      "year": 2025,
+      "papers": 284486,
+      "median_norm": 255,
+      "p95_norm": 391,
+      "p99_norm": 448,
+      "over_256_norm": 0.4942,
+      "over_512_norm": 0.0015,
+      "with_math": 0.2633,
+      "math_token_share": 0.0544,
+      "normalization_saving": 0.0307
+    },
+    {
+      "year": 2026,
+      "papers": 347782,
+      "median_norm": 277,
+      "p95_norm": 412,
+      "p99_norm": 469,
+      "over_256_norm": 0.5986,
+      "over_512_norm": 0.0027,
+      "with_math": 0.3265,
+      "math_token_share": 0.0685,
+      "normalization_saving": 0.036
+    }
+  ],
+  "by_archive": [
+    {
+      "archive": "cs",
+      "papers": 863060,
+      "median_norm": 255,
+      "p95_norm": 381,
+      "p99_norm": 430,
+      "over_256_norm": 0.4895,
+      "over_512_norm": 0.0006,
+      "with_math": 0.1107,
+      "math_token_share": 0.0189,
+      "normalization_saving": 0.0119
+    },
+    {
+      "archive": "math",
+      "papers": 622857,
+      "median_norm": 156,
+      "p95_norm": 344,
+      "p99_norm": 434,
+      "over_256_norm": 0.1642,
+      "over_512_norm": 0.0021,
+      "with_math": 0.5059,
+      "math_token_share": 0.1835,
+      "normalization_saving": 0.0973
+    },
+    {
+      "archive": "cond-mat",
+      "papers": 360706,
+      "median_norm": 210,
+      "p95_norm": 371,
+      "p99_norm": 432,
+      "over_256_norm": 0.3,
+      "over_512_norm": 0.0007,
+      "with_math": 0.3247,
+      "math_token_share": 0.0558,
+      "normalization_saving": 0.0319
+    },
+    {
+      "archive": "astro-ph",
+      "papers": 347458,
+      "median_norm": 300,
+      "p95_norm": 447,
+      "p99_norm": 500,
+      "over_256_norm": 0.6407,
+      "over_512_norm": 0.0066,
+      "with_math": 0.369,
+      "math_token_share": 0.0649,
+      "normalization_saving": 0.0349
+    },
+    {
+      "archive": "physics",
+      "papers": 221832,
+      "median_norm": 223,
+      "p95_norm": 381,
+      "p99_norm": 432,
+      "over_256_norm": 0.3639,
+      "over_512_norm": 0.0008,
+      "with_math": 0.2038,
+      "math_token_share": 0.0301,
+      "normalization_saving": 0.0184
+    },
+    {
+      "archive": "hep-ph",
+      "papers": 146512,
+      "median_norm": 182,
+      "p95_norm": 369,
+      "p99_norm": 453,
+      "over_256_norm": 0.2297,
+      "over_512_norm": 0.0028,
+      "with_math": 0.5049,
+      "math_token_share": 0.1445,
+      "normalization_saving": 0.0653
+    },
+    {
+      "archive": "quant-ph",
+      "papers": 140715,
+      "median_norm": 196,
+      "p95_norm": 353,
+      "p99_norm": 410,
+      "over_256_norm": 0.2432,
+      "over_512_norm": 0.0003,
+      "with_math": 0.2348,
+      "math_token_share": 0.0385,
+      "normalization_saving": 0.0219
+    },
+    {
+      "archive": "hep-th",
+      "papers": 116128,
+      "median_norm": 171,
+      "p95_norm": 335,
+      "p99_norm": 409,
+      "over_256_norm": 0.1725,
+      "over_512_norm": 0.0004,
+      "with_math": 0.3863,
+      "math_token_share": 0.0705,
+      "normalization_saving": 0.0382
+    },
+    {
+      "archive": "eess",
+      "papers": 85630,
+      "median_norm": 248,
+      "p95_norm": 378,
+      "p99_norm": 425,
+      "over_256_norm": 0.4556,
+      "over_512_norm": 0.0005,
+      "with_math": 0.0681,
+      "math_token_share": 0.0055,
+      "normalization_saving": 0.0044
+    },
+    {
+      "archive": "gr-qc",
+      "papers": 74615,
+      "median_norm": 189,
+      "p95_norm": 371,
+      "p99_norm": 430,
+      "over_256_norm": 0.2573,
+      "over_512_norm": 0.0005,
+      "with_math": 0.3414,
+      "math_token_share": 0.0619,
+      "normalization_saving": 0.0338
+    },
+    {
+      "archive": "stat",
+      "papers": 67716,
+      "median_norm": 234,
+      "p95_norm": 361,
+      "p99_norm": 407,
+      "over_256_norm": 0.3815,
+      "over_512_norm": 0.0003,
+      "with_math": 0.1534,
+      "math_token_share": 0.0203,
+      "normalization_saving": 0.0127
+    },
+    {
+      "archive": "nucl-th",
+      "papers": 36603,
+      "median_norm": 184,
+      "p95_norm": 363,
+      "p99_norm": 430,
+      "over_256_norm": 0.2226,
+      "over_512_norm": 0.0008,
+      "with_math": 0.4938,
+      "math_token_share": 0.1109,
+      "normalization_saving": 0.0593
+    },
+    {
+      "archive": "q-bio",
+      "papers": 35803,
+      "median_norm": 256,
+      "p95_norm": 394,
+      "p99_norm": 448,
+      "over_256_norm": 0.4971,
+      "over_512_norm": 0.0015,
+      "with_math": 0.0826,
+      "math_token_share": 0.008,
+      "normalization_saving": 0.006
+    },
+    {
+      "archive": "math-ph",
+      "papers": 35366,
+      "median_norm": 153,
+      "p95_norm": 336,
+      "p99_norm": 417,
+      "over_256_norm": 0.1473,
+      "over_512_norm": 0.0009,
+      "with_math": 0.3626,
+      "math_token_share": 0.0988,
+      "normalization_saving": 0.0556
+    },
+    {
+      "archive": "other",
+      "papers": 114966,
+      "median_norm": 185,
+      "p95_norm": 357,
+      "p99_norm": 435,
+      "over_256_norm": 0.2255,
+      "over_512_norm": 0.0022,
+      "with_math": 0.3264,
+      "math_token_share": 0.1093,
+      "normalization_saving": 0.0539
+    }
+  ],
+  "additivity_mismatches_first_batch": 0
+}

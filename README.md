@@ -26,6 +26,20 @@ The Airflow DAG `paper_radar_daily` runs at 08:00 UTC and handles the previous U
 
 Catchup is on: days missed while the machine was off run one after the other on restart.
 
+## Text and tokenization
+
+Documents are `title + " " + abstract`, normalized by `paper_radar.text.normalize`: LaTeX
+markup is removed and its content kept (`$\mathcal{O}(n)$` becomes `O(n)`, `\alpha` becomes
+`alpha`, TeX accents become Unicode). Queries must go through the same function. The analysis
+behind the sequence length and the normalization is in
+[reports/tokenization.md](reports/tokenization.md). To reproduce it:
+
+```bash
+uv sync --group analysis
+uv run --env-file .env python -m paper_radar.analysis.tokenization
+uv run python -m paper_radar.analysis.tokenization_report
+```
+
 ## Local maintenance
 
 ### SeaweedFS: reclaim space from overwritten files
