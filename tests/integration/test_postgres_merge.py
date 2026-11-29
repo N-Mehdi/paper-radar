@@ -79,11 +79,23 @@ def test_merge_is_idempotent(conn):
     ]
     load_staging(conn, papers, versions)
     first = postgres.merge_staging(conn)
-    assert first == {"papers_inserted": 2, "papers_updated": 0, "versions_inserted": 3}
+    assert first == {
+        "papers_inserted": 2,
+        "papers_updated": 0,
+        "versions_inserted": 3,
+        "papers_deleted": 0,
+        "rows_deleted": 0,
+    }
 
     load_staging(conn, papers, versions)
     second = postgres.merge_staging(conn)
-    assert second == {"papers_inserted": 0, "papers_updated": 0, "versions_inserted": 0}
+    assert second == {
+        "papers_inserted": 0,
+        "papers_updated": 0,
+        "versions_inserted": 0,
+        "papers_deleted": 0,
+        "rows_deleted": 0,
+    }
     assert postgres.table_count(conn, "papers") == 2
     assert postgres.table_count(conn, "paper_versions") == 3
 

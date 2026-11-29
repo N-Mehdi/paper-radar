@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic page that follows the arXivRaw layout returned by oaipmh.arxiv.org. -->
+<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://www.openarchives.org/OAI/2.0/ http://www.openarchives.org/OAI/2.0/OAI-PMH.xsd">
+    <responseDate>2026-11-28T05:23:06Z</responseDate>
+    <request verb="ListRecords" metadataPrefix="arXivRaw" from="2026-11-25" until="2026-11-25">http://oaipmh.arxiv.org/oai</request>
+    <ListRecords>
+        <record>
+            <header>
+                <identifier>oai:arXiv.org:2611.00001</identifier>
+                <datestamp>2026-11-25</datestamp>
+                <setSpec>cs:cs:CL</setSpec>
+            </header>
+            <metadata>
+                <arXivRaw xmlns="http://arxiv.org/OAI/arXivRaw/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+                    <id>2611.00001</id>
+                    <submitter>Ada Example</submitter>
+                    <version version="v2">
+                        <date>Tue, 24 Nov 2026 07:18:14 GMT</date>
+                        <size>30kb</size>
+                    </version>
+                    <version version="v1">
+                        <date>Mon, 09 Nov 2026 18:06:06 GMT</date>
+                        <size>28kb</size>
+                    </version>
+                    <title>A synthetic title
+  over two lines with $\alpha$ and \&#34;quotes\&#34;</title>
+                    <authors>Ada Example and Bob Sample</authors>
+                    <categories>cs.CL cs.LG</categories>
+                    <comments>10 pages</comments>
+                    <doi></doi>
+                    <license>http://creativecommons.org/licenses/by/4.0/</license>
+                    <abstract>  A synthetic abstract.
+  It spans lines.
+</abstract>
+                </arXivRaw>
+            </metadata>
+        </record>
+        <record>
+            <header>
+                <identifier>oai:arXiv.org:hep-th/9901001</identifier>
+                <datestamp>2026-11-25</datestamp>
+                <setSpec>physics:hep-th</setSpec>
+            </header>
+            <metadata>
+                <arXivRaw xmlns="http://arxiv.org/OAI/arXivRaw/">
+                    <id>hep-th/9901001</id>
+                    <submitter>Old Author</submitter>
+                    <version version="v1">
+                        <date>Fri, 1 Jan 1999 00:00:01 GMT</date>
+                        <size>12kb</size>
+                    </version>
+                    <title>An old paper</title>
+                    <authors>Old Author</authors>
+                    <categories>hep-th</categories>
+                    <journal-ref>J. Synth. 1 (1999) 1</journal-ref>
+                    <abstract>Old abstract.</abstract>
+                </arXivRaw>
+            </metadata>
+        </record>
+        <record>
+            <header status="deleted">
+                <identifier>oai:arXiv.org:2611.00002</identifier>
+                <datestamp>2026-11-25</datestamp>
+            </header>
+        </record>
+        <resumptionToken expirationDate="2026-11-29T00:00:00Z">verb%3DListRecords%26skip%3D3</resumptionToken>
+    </ListRecords>
+</OAI-PMH>
