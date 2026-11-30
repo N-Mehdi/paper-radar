@@ -134,3 +134,15 @@ def test_id_check_matches_corpus(client, tmp_path):
     result = checks.id_check(client, name, corpus)
     assert result["missing"] == 1
     assert not result["passed"]
+
+
+def test_bm25_candidates_return_ids_and_titles(client):
+    from paper_radar.eval import scidocs_leaks
+
+    name = PREFIX + "candidates"
+    model = fill(client, name, "sparse")
+    candidates = scidocs_leaks.bm25_candidates(
+        client, name, model, "Quantum error correction on superconducting qubits", limit=2
+    )
+    assert candidates[0] == ("2611.00002", TEXTS["2611.00002"])
+    assert len(candidates) <= 2
