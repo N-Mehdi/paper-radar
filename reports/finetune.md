@@ -26,6 +26,9 @@ before any pilot was trained. Raw numbers:
   (synthetic queries) wins if d is positive on A2 and its interval on A is not entirely
   below 0. Otherwise source 1 (titles) wins. C is reported, not used for the choice.
   SCIDOCS and LitSearch are measured only at the end, on the retained model.
+  A positive mean difference on A2 is enough, even when it is not significant: when the two
+  sources are statistically tied, source 2 is preferred because its queries are closer to
+  real use, and the guard on A protects against a real loss.
 
 ## Splits
 
