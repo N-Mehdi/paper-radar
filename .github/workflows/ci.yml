@@ -24,7 +24,8 @@ jobs:
           version: "0.12.21"
           enable-cache: true
       - name: Install
-        run: uv sync --locked --all-groups
+        # torch (group encode) is only needed for the local CPU checks.
+        run: uv sync --locked --all-groups --no-group encode
       - name: Lint
         run: uv run ruff check .
       - name: Format
@@ -71,7 +72,7 @@ jobs:
           enable-cache: true
       - name: Integration tests
         run: |
-          uv sync --locked
+          uv sync --locked --group index
           set -a
           . ./ci.env
           set +a

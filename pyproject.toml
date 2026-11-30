@@ -16,7 +16,7 @@ dependencies = [
 
 [dependency-groups]
 analysis = [
-    "huggingface-hub==2.4.0",
+    "huggingface-hub==1.33.0",
     "matplotlib==3.11.2",
     "tokenizers==0.23.3",
 ]
@@ -24,9 +24,26 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
+encode = [
+    "torch==2.15.0",
+    "transformers==5.24.1",
+]
+index = [
+    "fastembed==0.9.1",
+    "qdrant-client==1.20.0",
+]
 spark = [
     "pyspark==4.2.1",
 ]
+
+# torch comes from the CPU index: the local machine has no NVIDIA GPU.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
 
 [build-system]
 requires = ["uv_build>=0.12.21,<0.13.0"]
