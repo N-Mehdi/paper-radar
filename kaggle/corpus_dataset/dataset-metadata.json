@@ -1,0 +1,7 @@
+{
+  "title": "paper-radar-corpus",
+  "id": "KAGGLE_USERNAME/paper-radar-corpus",
+  "subtitle": "arXiv titles and abstracts exported for paper-radar",
+  "description": "Export of the papers_latest view of paper-radar (https://github.com/N-Mehdi/paper-radar): one row per arXiv paper, latest version, with arxiv_id, version, title, abstract, primary_category, categories, first_submitted_at and update_date. Sources: the arXiv metadata snapshot published on Kaggle (Cornell-University/arxiv) and the arXiv OAI-PMH interface. Metadata only, no full texts. export.json gives the cut-off time, the row count and the file checksum. Rows are sorted by arxiv_id in row groups of 100,000 rows.\n\nThank you to arXiv for use of its open access interoperability.",
+  "licenses": [{"name": "CC0-1.0"}]
+}
