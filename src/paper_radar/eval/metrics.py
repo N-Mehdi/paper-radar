@@ -1,4 +1,4 @@
-"""Ranking metrics for queries with a single relevant document, from its 1-based rank."""
+"""Ranking metrics: single relevant document from its 1-based rank, or graded lists."""
 
 from __future__ import annotations
 
@@ -84,3 +84,31 @@ def paired_bootstrap(
         "ci_low": round(means[int(0.025 * resamples)], 5),
         "ci_high": round(means[int(0.975 * resamples) - 1], 5),
     }
+
+
+def graded_ndcg(ranked: list[str], relevant: dict[str, int], k: int = 10) -> float:
+    """nDCG@k with several graded relevant documents, as trec_eval: linear gain, log2 discount.
+
+    relevant maps document id to a positive grade; documents not in it have gain 0.
+    """
+    if not relevant:
+        raise ValueError("a query needs at least one relevant document")
+    gain = 0.0
+    for position, doc_id in enumerate(ranked[:k]):
+        gain += relevant.get(doc_id, 0) / math.log2(position + 2)
+    grades = sorted(relevant.values(), reverse=True)
+    ideal = 0.0
+    for position, grade in enumerate(grades[:k]):
+        ideal += grade / math.log2(position + 2)
+    return gain / ideal
+
+
+def recall_at_k(ranked: list[str], relevant: dict[str, int], k: int = 100) -> float:
+    """Share of the relevant documents found in the first k."""
+    if not relevant:
+        raise ValueError("a query needs at least one relevant document")
+    found = 0
+    for doc_id in ranked[:k]:
+        if doc_id in relevant:
+            found += 1
+    return found / len(relevant)
