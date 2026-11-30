@@ -1,0 +1,68 @@
+{
+  "commit": "dfc5cd8073835705a35218023dd4a92d71e26abf",
+  "dataset": "Cornell-University/arxiv/314",
+  "model": "BAAI/bge-base-en-v1.5",
+  "revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
+  "gpu": "Tesla T4",
+  "queries": 5000,
+  "documents": 100000,
+  "distinct_query_texts": 5352,
+  "distinct_document_texts": 136619,
+  "document_encode_seconds": 471.9,
+  "total_seconds": 504.0,
+  "metrics": {
+    "raw": {
+      "ndcg@10": 0.91434,
+      "mrr@10": 0.89941,
+      "mrr": 0.9005,
+      "recall@10": 0.9602,
+      "recall@100": 0.9834
+    },
+    "norm": {
+      "ndcg@10": 0.91495,
+      "mrr@10": 0.90018,
+      "mrr": 0.90123,
+      "recall@10": 0.9604,
+      "recall@100": 0.9836
+    }
+  },
+  "norm_minus_raw": {
+    "ndcg@10": {
+      "delta": 0.00061,
+      "ci_low": -0.00046,
+      "ci_high": 0.00178
+    },
+    "mrr@10": {
+      "delta": 0.00077,
+      "ci_low": -0.00045,
+      "ci_high": 0.00211
+    },
+    "mrr": {
+      "delta": 0.00073,
+      "ci_low": -0.00049,
+      "ci_high": 0.00204
+    },
+    "recall@100": {
+      "delta": 0.0002,
+      "ci_low": -0.0004,
+      "ci_high": 0.001
+    }
+  },
+  "queries_with_changed_text": 1811,
+  "changed_subset": {
+    "raw": {
+      "ndcg@10": 0.90252,
+      "mrr@10": 0.88538,
+      "mrr": 0.88665,
+      "recall@10": 0.95527,
+      "recall@100": 0.98178
+    },
+    "norm": {
+      "ndcg@10": 0.90386,
+      "mrr@10": 0.88737,
+      "mrr": 0.88865,
+      "recall@10": 0.95472,
+      "recall@100": 0.98233
+    }
+  }
+}
