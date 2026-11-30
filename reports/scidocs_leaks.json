@@ -1,0 +1,147 @@
+{
+  "sources": {
+    "corpus": {
+      "repo": "BeIR/scidocs",
+      "revision": "acebceec772628c6679d76d6cff30ad517d17f4e",
+      "file": "corpus/corpus-00000-of-00001.parquet",
+      "sha256": "e1855cbf47a19e4ff1fc870674c3c441bc5a32a76ecc151851d4452a9aa43a28"
+    },
+    "queries": {
+      "repo": "BeIR/scidocs",
+      "revision": "acebceec772628c6679d76d6cff30ad517d17f4e",
+      "file": "queries/queries-00000-of-00001.parquet",
+      "sha256": "f9ad7adff7d396e652789de371f69b5a3adfa8f39e1f37fff728c231e7db3202"
+    },
+    "qrels": {
+      "repo": "BeIR/scidocs-qrels",
+      "revision": "735ea1048e37b1ebce14c6dc3d33a5edaf66d3dc",
+      "file": "test.tsv",
+      "sha256": "dcd3d7f77417294bb6f338537f3c28d8a5ea72b30fe6633f407fa85528767e35"
+    }
+  },
+  "arxiv_papers": 3269967,
+  "threshold": 0.95,
+  "candidates": 20,
+  "collection": "arxiv",
+  "bm25_avg_len": 107.062,
+  "counts_by_role": {
+    "query": {
+      "papers": 1000,
+      "exact": 152,
+      "fuzzy_only": 2,
+      "any": 154
+    },
+    "relevant": {
+      "papers": 4020,
+      "exact": 458,
+      "fuzzy_only": 7,
+      "any": 465
+    },
+    "other": {
+      "papers": 21637,
+      "exact": 2183,
+      "fuzzy_only": 59,
+      "any": 2242
+    }
+  },
+  "arxiv_ids": {
+    "exact": 2805,
+    "fuzzy_only": 69,
+    "total": 2874
+  },
+  "exact_items_short_title": 90,
+  "short_title_words": 3,
+  "blocking_recall_on_exact": 0.9764,
+  "fuzzy_only_ratio_buckets": {
+    "[0.95, 0.96)": 9,
+    "[0.96, 0.97)": 12,
+    "[0.97, 0.98)": 7,
+    "[0.98, 0.99)": 16,
+    "[0.99, 1.00)": 24
+  },
+  "fuzzy_only_nearest_threshold": [
+    {
+      "arxiv_id": "2601.06239",
+      "arxiv_title": "A survey of facial recognition techniques",
+      "ratio": 0.95
+    },
+    {
+      "arxiv_id": "1702.07117",
+      "arxiv_title": "LTSG: Latent Topical Skip-Gram for Mutually Learning Topic Model and Vector Representations",
+      "ratio": 0.9503
+    },
+    {
+      "arxiv_id": "1705.02955",
+      "arxiv_title": "Safe and Nested Subgame Solving for Imperfect-Information Games",
+      "ratio": 0.9524
+    },
+    {
+      "arxiv_id": "2209.14559",
+      "arxiv_title": "MML Probabilistic Principal Component Analysis",
+      "ratio": 0.9545
+    },
+    {
+      "arxiv_id": "1605.06376",
+      "arxiv_title": "Fast $\\epsilon$-free Inference of Simulation Models with Bayesian Conditional Density Estimation",
+      "ratio": 0.9556
+    },
+    {
+      "arxiv_id": "1807.03402",
+      "arxiv_title": "IGLOO: Slicing the Features Space to Represent Sequences",
+      "ratio": 0.9565
+    },
+    {
+      "arxiv_id": "1703.04653",
+      "arxiv_title": "A Framework for Dynamic Image Sampling Based on Supervised Learning (SLADS)",
+      "ratio": 0.9571
+    },
+    {
+      "arxiv_id": "1912.02504",
+      "arxiv_title": "A Document Skew Detection Method Using Fast Hough Transform",
+      "ratio": 0.9573
+    },
+    {
+      "arxiv_id": "1811.04900",
+      "arxiv_title": "Efficient Public Blockchain Client for Lightweight Users",
+      "ratio": 0.9573
+    },
+    {
+      "arxiv_id": "1411.6699",
+      "arxiv_title": "One Vector is Not Enough: Entity-Augmented Distributional Semantics for Discourse Relations",
+      "ratio": 0.9605
+    },
+    {
+      "arxiv_id": "1412.5263",
+      "arxiv_title": "Graph Analytics using the Vertica Relational Database",
+      "ratio": 0.9608
+    },
+    {
+      "arxiv_id": "1801.10365",
+      "arxiv_title": "Synchronized Detection and Recovery of Steganographic Messages with Adversarial Learning",
+      "ratio": 0.9609
+    },
+    {
+      "arxiv_id": "1809.02609",
+      "arxiv_title": "Cyber-Security in Smart Grid: Survey and Challenges",
+      "ratio": 0.9615
+    },
+    {
+      "arxiv_id": "1711.06993",
+      "arxiv_title": "On existence and stability of equilibria of DC Microgrid with constant power loads",
+      "ratio": 0.963
+    },
+    {
+      "arxiv_id": "1408.3264",
+      "arxiv_title": "A brief survey on deep belief networks and introducing a new object oriented toolbox (DeeBNet)",
+      "ratio": 0.9634
+    }
+  ],
+  "arxiv_dev_overlap": {
+    "queries": 9,
+    "documents": 106
+  },
+  "seconds": {
+    "keys": 28.8,
+    "total": 494.9
+  }
+}

@@ -124,8 +124,12 @@ def bm25_request(option: str, text: str, sparse_model: Any = None) -> tuple[Any,
     raise ValueError("unknown BM25 option: " + option)
 
 
-def bm25_search(client: Any, name: str, query: Any, using: str, limit: int) -> Any:
-    return client.query_points(name, query=query, using=using, limit=limit, with_payload=False)
+def bm25_search(
+    client: Any, name: str, query: Any, using: str, limit: int, with_payload: Any = False
+) -> Any:
+    return client.query_points(
+        name, query=query, using=using, limit=limit, with_payload=with_payload
+    )
 
 
 def hybrid_search(

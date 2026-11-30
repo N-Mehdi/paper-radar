@@ -75,6 +75,24 @@ uv run --env-file .env python -m paper_radar.index.latency
 every shard. The dependency group `encode` installs torch from the PyTorch CPU index and
 is only used for the local consistency check; CI installs every group except this one.
 
+## SCIDOCS
+
+Evaluation uses SCIDOCS from BEIR (`BeIR/scidocs` and `BeIR/scidocs-qrels`, CC BY-SA 4.0),
+pinned to Hub commits and checked by sha256 in `paper_radar.eval.scidocs`. It is downloaded
+to `data/scidocs/` and never committed. Choices are made on the arXiv dev set, never on
+SCIDOCS.
+
+SCIDOCS papers that are also in the arXiv corpus are listed by arXiv id in
+`splits/scidocs_leak/` (exact title match, and fuzzy match at ratio 0.95 or more among 20
+BM25 candidates), to keep them out of fine-tuning. Details in
+[reports/scidocs.md](reports/scidocs.md).
+
+```bash
+uv run --env-file .env python -m paper_radar.eval.scidocs_leaks
+```
+
+The Kaggle script `kaggle/encode_scidocs` encodes the documents and queries on one T4.
+
 ## Local maintenance
 
 ### SeaweedFS: reclaim space from overwritten files
