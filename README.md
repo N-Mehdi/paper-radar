@@ -23,8 +23,39 @@ The Airflow DAG `paper_radar_daily` runs at 08:00 UTC and handles the previous U
    `deleted` sets `papers.deleted_at` (its datestamp) on every version of that paper, and the
    view `papers_latest` leaves it out. Rows are kept. A later record with a newer
    `update_date` lists the paper again.
+4. `index_qdrant`: every paper with a `papers` row updated after the `synced_until` of the
+   collection `arxiv` (kept in its Qdrant metadata) is applied. A new or changed text gets a
+   dense vector from the encoder service and a BM25 sparse vector from fastembed; an
+   unchanged text (same `text_sha256` in the payload) gets its payload only; a paper no longer
+   in `papers_latest` is removed. `synced_until` moves only when every write succeeded.
+   Before writing, the task checks that the model, its revision, the text code and the BM25
+   settings of the collection match the encoder `/health` and the local code.
+5. `check_index`: point count equal to `papers_latest`, every paper of the sync present with
+   its version (or absent if deleted), unit vectors, and a probe of 8 papers that still hold
+   their build vectors: encoded again, they must match (cosine at least 0.999, same sparse
+   vector).
 
 Catchup is on: days missed while the machine was off run one after the other on restart.
+Since `index_qdrant` starts from `synced_until`, a failed day is applied by the next run.
+
+### Encoder service
+
+The compose service `encoder` (`paper_radar.encoder_service`, FastAPI, CPU, float32) holds
+`BAAI/bge-base-en-v1.5` at its pinned revision, inside the image. `POST /embed` takes
+`{"texts": [...], "kind": "document" | "query"}` (at most 256 texts) and returns unit
+vectors in input order. Documents are encoded as given and must be built with
+`paper_radar.text.normalize.document_text`; queries are normalized and get the bge
+instruction. `GET /health` returns the model, its revision and the sha256 of the text code.
+`docker/encoder/requirements.txt` is exported from `uv.lock` (groups `encode` and
+`encoder`); CI checks that it matches. Throughput and the first run are in
+[reports/daily_index.md](reports/daily_index.md). Local commands that call the service need
+`ENCODER_URL=http://localhost:8001` in `.env`.
+
+A collection built before the daily sync existed gets its state once with:
+
+```bash
+uv run --env-file .env python -m paper_radar.index.state
+```
 
 ## Text and tokenization
 

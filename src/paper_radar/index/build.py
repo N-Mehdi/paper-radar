@@ -19,7 +19,7 @@ import pyarrow.parquet as pq
 
 from paper_radar.embed import shards
 from paper_radar.embed.export import CORPUS_FILE, DEFAULT_DIR, EXPORT_FILE
-from paper_radar.index import bm25, embeddings, store
+from paper_radar.index import bm25, embeddings, state, store
 from paper_radar.text.normalize import document_text
 
 REPORT = Path("reports/indexing_build.json")
@@ -130,7 +130,8 @@ def main(argv: list[str] | None = None) -> None:
     if option == "sparse" and avg_len is None:
         stamp = time.time()
         avg_len = corpus_avg_len(corpus, shard_total)
-        report["avg_len"] = round(avg_len, 3)
+        # Not rounded: a resumed build and the daily sync must use the exact same value.
+        report["avg_len"] = avg_len
         report["avg_len_seconds"] = round(time.time() - stamp, 1)
         print(f"avg_len {avg_len:.3f}", flush=True)
 
@@ -174,6 +175,8 @@ def main(argv: list[str] | None = None) -> None:
     report["index_seconds"] = round(store.wait_until_green(client, args.collection), 1)
     report["points"] = client.count(args.collection, exact=True).count
     args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    if option == "sparse":
+        state.write(client, args.collection, state.initial_state(report, export))
     print(f"done: {report['points']} points, HNSW in {report['index_seconds']} s")
 
 

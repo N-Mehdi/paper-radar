@@ -11,7 +11,16 @@ RUN pip install --no-cache-dir --constraint "${CONSTRAINTS}" \
         "defusedxml" \
         "httpx" \
         "psycopg[binary]" \
-        "pyarrow"
+        "pyarrow" \
+        "fastembed==0.9.1" \
+        "qdrant-client==1.19.0"
+
+# BM25 files of fastembed (Qdrant/bm25) are part of the image: the task runs offline.
+# qdrant-client is 1.19.0 here because the Airflow constraints pin it; the group index uses
+# 1.20.0 locally, and both are within one minor version of the Qdrant 1.20 server.
+ENV FASTEMBED_CACHE_PATH=/opt/airflow/fastembed_cache
+RUN python -c "from fastembed.sparse.bm25 import Bm25; Bm25('Qdrant/bm25')"
+ENV HF_HUB_OFFLINE=1
 
 COPY --chown=airflow:0 pyproject.toml README.md /opt/paper-radar/
 COPY --chown=airflow:0 src /opt/paper-radar/src
