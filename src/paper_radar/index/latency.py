@@ -6,7 +6,7 @@ DONTNEED), and Qdrant is started again. Then pass 1 is measured cold, pass 2 is 
 that is not measured, and pass 3 is measured warm. The queries are 1,000 dev titles drawn
 with a fixed seed, sent one at a time over gRPC; times are client-side wall times. Dense
 query vectors come from the Kaggle run, so the query encoder is not timed here (it is
-measured with the ONNX encoder in phase 6). fastembed query encoding for the sparse
+measured with the ONNX encoder in phase 8). fastembed query encoding for the sparse
 BM25 option is timed apart.
 """
 

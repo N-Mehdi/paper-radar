@@ -126,7 +126,7 @@ Method: 1,000 dev titles drawn with seed 20261201, top 10, one query at a time, 
 wall time. For each mode, Qdrant is stopped, the page cache of its files is dropped, and it
 is started again. Pass 1 is measured cold, pass 2 is a warm-up that is not measured, pass 3 is
 measured warm. The dense query vectors come from the Kaggle run, so query encoding is not
-included (it is measured with the ONNX encoder in phase 6).
+included (it is measured with the ONNX encoder in phase 8).
 
 | Mode | Cold p50 | Cold p95 | Warm p50 | Warm p95 | Qdrant memory after |
 |---|---:|---:|---:|---:|---:|
