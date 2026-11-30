@@ -12,9 +12,10 @@ arXiv id) and, for each generator (Granite 4.1 3B and SmolLM3 3B, pinned revisio
    of an exact search over the 3,269,967 Kaggle vectors of phase 4 (input
    paper-radar-encode-corpus).
 
-Then, if the GPU driver supports CUDA 12.9, vLLM 0.32.0 is installed in a separate virtual
-environment and times the same prompts; a failure there is recorded and does not stop the
-run. Outputs: /kaggle/working/gen_benchmark/summary.json and one JSONL file per generator.
+Then, if the GPU driver supports CUDA 13, vLLM 0.33.0 is installed once in a separate
+virtual environment created by uv and times the same prompts; a failure there is recorded,
+not retried, and does not stop the run. Outputs: /kaggle/working/gen_benchmark/summary.json
+and one JSONL file per generator.
 """
 
 import glob
@@ -36,8 +37,10 @@ OUTPUT_DIR = Path("/kaggle/working/gen_benchmark")
 SEED = 20261203
 SAMPLE = 2000
 BATCH = 32
-VLLM_VERSION = "0.32.0"
-VLLM_MIN_CUDA = (12, 9)
+# vLLM 0.33 and later are built for CUDA 13 only; the Kaggle T4 driver reports CUDA 13.0.
+VLLM_VERSION = "0.33.0"
+VLLM_MIN_CUDA = (13, 0)
+UV_VERSION = "0.12.21"
 
 
 def log(message):
@@ -292,19 +295,26 @@ json.dump({"seconds": seconds, "texts": [o.outputs[0].text for o in outputs]}, o
 """
 
 
-def run_vllm(prompts_by_model, max_tokens, work_dir):
+def run_vllm(prompts_by_model, max_tokens, work_dir, reference):
     """Timing of vLLM on the same prompts, one process per GPU. Errors are returned."""
     from paper_radar.finetune import query_gen
 
     version = cuda_version()
     if version is None or version < VLLM_MIN_CUDA:
-        return {"skipped": f"driver CUDA {version}, vLLM {VLLM_VERSION} needs 12.9"}
+        return {"skipped": f"driver CUDA {version}, vLLM {VLLM_VERSION} needs 13.0"}
     env_dir = Path(tempfile.mkdtemp()) / "vllm-env"
+    python = env_dir / "bin" / "python"
     try:
-        subprocess.run([sys.executable, "-m", "venv", str(env_dir)], check=True)
-        pip = [str(env_dir / "bin" / "pip"), "install", "-q", f"vllm=={VLLM_VERSION}"]
-        subprocess.run(pip, check=True, timeout=1800)
-    except Exception as exc:  # optional stage: record and go on
+        subprocess.run(
+            [sys.executable, "-m", "pip", "install", "-q", f"uv=={UV_VERSION}"], check=True
+        )
+        subprocess.run(
+            [sys.executable, "-m", "uv", "venv", str(env_dir), "--python", sys.executable],
+            check=True,
+        )
+        install = [sys.executable, "-m", "uv", "pip", "install", "--python", str(python)]
+        subprocess.run([*install, f"vllm=={VLLM_VERSION}"], check=True, timeout=1800)
+    except Exception as exc:  # one attempt only: record and go on
         return {"error": f"install: {type(exc).__name__}: {exc}"}
     script = work_dir / "vllm_run.py"
     script.write_text(VLLM_SCRIPT)
@@ -318,7 +328,7 @@ def run_vllm(prompts_by_model, max_tokens, work_dir):
             path.write_text(json.dumps(part))
             env = dict(os.environ, CUDA_VISIBLE_DEVICES=str(rank))
             command = [
-                str(env_dir / "bin" / "python"),
+                str(python),
                 str(script),
                 model_id,
                 revision,
@@ -339,13 +349,24 @@ def run_vllm(prompts_by_model, max_tokens, work_dir):
             report[name] = {"error": f"exit codes {codes}"}
             continue
         generate_seconds = []
+        texts = [None] * len(prompts)
         for rank in range(2):
             out = json.loads((work_dir / f"vllm_{name}_{rank}_out.json").read_text())
             generate_seconds.append(out["seconds"])
+            for offset, text in enumerate(out["texts"]):
+                texts[rank + 2 * offset] = text
+        same = 0
+        copies = 0
+        for position, text in enumerate(texts):
+            query = query_gen.clean_output(text)
+            same += query == query_gen.clean_output(reference[name][position])
+            copies += query_gen.copies_example(query)
         report[name] = {
             "wall_seconds_with_load": round(wall, 1),
             "generate_seconds_max": round(max(generate_seconds), 1),
             "papers_per_second": round(len(prompts) / max(generate_seconds), 2),
+            "same_query_as_transformers": round(same / len(prompts), 4),
+            "example_copies": copies,
         }
     return report
 
@@ -425,8 +446,14 @@ def main():
                 "shape_reasons": reasons,
             }
         thinking = 0
+        copies = {}
+        for kind in query_gen.FORMATS:
+            copies[kind] = 0
         for row in rows:
             thinking += row["thinking_marker"]
+            row["example_copy"] = query_gen.copies_example(row["query"])
+            copies[row["format"]] += row["example_copy"]
+        summary["generators"][name]["example_copies"] = copies
         summary["generators"][name]["formats"] = by_format
         summary["generators"][name]["thinking_markers"] = thinking
         with open(OUTPUT_DIR / f"{name}.jsonl", "w") as handle:
@@ -438,7 +465,13 @@ def main():
     max_tokens = []
     for paper in papers:
         max_tokens.append(query_gen.MAX_NEW_TOKENS[paper["format"]])
-    summary["vllm"] = run_vllm(prompts_by_model, max_tokens, work_dir)
+    reference = {}
+    for name, rows in rows_by_model.items():
+        raw = []
+        for row in rows:
+            raw.append(row["raw"])
+        reference[name] = raw
+    summary["vllm"] = run_vllm(prompts_by_model, max_tokens, work_dir, reference)
     summary["wall_seconds"] = round(time.time() - started, 1)
     (OUTPUT_DIR / "summary.json").write_text(json.dumps(summary, indent=2))
     log(json.dumps(summary, indent=2))
