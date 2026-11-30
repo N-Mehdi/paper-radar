@@ -1,0 +1,104 @@
+# Fine-tuning (phase 7)
+
+Phase 7 compares two sources of training pairs at equal volume (200,000 each, on the same
+papers): the title as query, and a short query written by an open instruction LLM from the
+abstract. The choice is made on validation set A, with C reported. SCIDOCS and LitSearch are
+measured only at the end, on the retained model. This part (7a) covers the splits, the
+validation sets and the base model on them. Raw numbers:
+[litsearch_leaks.json](litsearch_leaks.json), [validation_base.json](validation_base.json).
+
+## Splits
+
+Everything is drawn from the export of phase 4 (sha256 `384b1c83...`, 3,269,967 papers).
+
+| Set | Papers | Versioned as |
+|---|---:|---|
+| arXiv dev set (phases 3 and 4) | 100,000 | `splits/arxiv_dev/` |
+| SCIDOCS leak list | 2,874 | `splits/scidocs_leak/` |
+| LitSearch leak list | 15,163 | `splits/litsearch_leak/` |
+| Validation A and C, with their shared pool | 246,230 | `splits/validation/` |
+| Reserved in all (the two leak lists share 248 papers, the dev set holds 578 of them) | 363,441 | |
+| Training: the rest of the export | 2,906,526 | computed by `paper_radar.finetune.splits` |
+
+The validation sets were drawn among the 3,152,756 papers outside the dev set and the leak
+lists, so they share no paper with either; a unit test checks that training leaves out every
+reserved paper.
+
+## LitSearch leak list
+
+LitSearch (`princeton-nlp/LitSearch`, commit `9573fb284a1026c998df47024b888a163f0f0e25`) has
+597 questions and a corpus of 64,183 papers. Its Hub card states no license for the data
+(the code on GitHub is MIT), so it is used for evaluation only and kept in `data/litsearch/`;
+only the matched arXiv ids are versioned. The method is the one of SCIDOCS: same title key,
+or difflib ratio of at least 0.95 among the 20 best BM25 candidates of the collection
+`arxiv`.
+
+| LitSearch papers | Count | Exact | Fuzzy only | Any |
+|---|---:|---:|---:|---:|
+| Gold papers of a question | 574 | 445 | 5 | 450 (78.4%) |
+| Other papers of the corpus | 63,609 | 14,200 | 594 | 14,794 (23.3%) |
+
+They map to 14,565 arXiv ids by exact match and 598 more by fuzzy match. For 99.2% of the
+exact matches the arXiv paper is among the 20 BM25 candidates. 215 exact matches have a
+title of 3 words or fewer. The list shares 248 ids with the SCIDOCS one, and the arXiv dev
+set holds 21 of its papers among its queries and 480 among its documents.
+
+## Validation sets
+
+Seed 20261202. One shuffled order of the eligible papers: A takes the first suitable papers,
+then C, then the pool of 200,000 distractors shared by both.
+
+- **A, sentence to paper.** The query is one sentence of the abstract with 8 words or more,
+  drawn per paper with a seed; the only relevant document is the same paper without that
+  sentence (normalized title, then the other sentences). 5,000 queries, 205,000 candidates.
+  127 papers were skipped for having one sentence or no long enough sentence.
+- **C, related papers by author.** The query is the title of a paper P; the relevant
+  documents are the other papers sharing an author key with P (last name and first initial),
+  with the same primary category and a first submission within 3 years, 1 to 20 of them.
+  24,071 author keys held by more than 100 eligible papers are ambiguous and ignored.
+  5,000 queries, 36,468 relevant pairs (7.29 per query), 241,229 candidates per query (the
+  query paper is left out).
+
+Only ids are versioned: `a_queries.tsv` (arXiv id and sentence index), `c_qrels.tsv` (query
+and relevant ids) and `pool_ids.txt`, with a manifest of seeds, rules and file hashes. Texts
+come from the export and `paper_radar.finetune.validation`.
+
+## Base model on A and C
+
+`BAAI/bge-base-en-v1.5`, exact cosine search. Pool and C documents use the Kaggle vectors of
+phase 4; the A documents and all queries were encoded on CPU (queries with the bge
+instruction, 64 tokens), in 29 minutes. BM25 is the sparse option of the collection, in
+throwaway Qdrant collections. Intervals are 95% bootstrap intervals of the mean over
+queries.
+
+| Set | Mode | nDCG@10 | Recall@100 |
+|---|---|---:|---:|
+| A | dense | 0.4668 [0.4549, 0.4793] | 0.7332 [0.7206, 0.7454] |
+| A | bm25 | 0.5142 [0.5019, 0.5272] | 0.7704 [0.7592, 0.7820] |
+| C | dense | 0.2093 [0.2018, 0.2169] | 0.3306 [0.3210, 0.3396] |
+| C | bm25 | 0.2018 [0.1945, 0.2091] | 0.2972 [0.2883, 0.3062] |
+
+- A is well under the 0.7 target (the arXiv dev set gives 0.915), with room for a fine-tuning
+  gain to show: the half-width of the interval is 0.012 for one model, and a paired
+  comparison of two models on the same queries is tighter.
+- BM25 beats dense on A: the removed sentence shares words with the rest of its abstract.
+- C is close to the SCIDOCS level of the base (0.2173), as expected from a related-paper task,
+  with noisier labels (homonyms, authors changing topic).
+
+## Query generation: measurement kernel
+
+`kaggle/gen_benchmark` runs both candidate generators on 2,000 training papers (seed
+20261203, 1,016 questions and 984 keyword queries by the hash of the arXiv id) and reports,
+for each: throughput on the two T4 with transformers in float16, non-finite logits, shape
+rejections and top-20 retention by format, and the timing of vLLM 0.32.0 if the driver
+supports CUDA 12.9.
+
+| Generator | License | Parameters | Revision |
+|---|---|---:|---|
+| `ibm-granite/granite-4.1-3b` | Apache 2.0 | 3.40 B | `c0650403e44e78ec0262dab1c90914c65b196c4e` |
+| `HuggingFaceTB/SmolLM3-3B` (reasoning off) | Apache 2.0 | 3.08 B | `a07cc9a04f16550a088caea529712d1d335b0ac1` |
+
+Prompts, formats and shape checks are in `paper_radar.finetune.query_gen`: greedy decoding,
+abstract cut at 384 tokens, at most 48 new tokens for a question and 24 for keywords. The
+SmolLM3 chat template writes the current date into the system prompt. Results come after
+this part is pushed.

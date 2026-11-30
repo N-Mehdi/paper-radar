@@ -130,6 +130,24 @@ cd /tmp && kaggle kernels output <user>/paper-radar-encode-scidocs -p <repo>/dat
 uv run --env-file .env python -m paper_radar.eval.scidocs_eval
 ```
 
+## Fine-tuning data
+
+Phase 7 draws every set from the frozen export of phase 4. The arXiv dev set, the SCIDOCS and
+LitSearch leak lists (`splits/scidocs_leak/`, `splits/litsearch_leak/`, arXiv ids only) and
+the validation sets (`splits/validation/`, ids only) are reserved; training is the rest of
+the export (`paper_radar.finetune.splits.training_ids`). LitSearch
+(`princeton-nlp/LitSearch`) is used for evaluation only and downloaded to `data/litsearch/`.
+Details and base model scores are in [reports/finetune.md](reports/finetune.md).
+
+```bash
+uv run --env-file .env python -m paper_radar.eval.litsearch_leaks
+uv run --env-file .env python -m paper_radar.finetune.validation
+uv run --env-file .env python -m paper_radar.finetune.measure_base
+```
+
+The Kaggle script `kaggle/gen_benchmark` measures the two candidate query generators
+(throughput, non-finite logits, retention by format) on 2,000 training papers.
+
 ## Local maintenance
 
 ### SeaweedFS: reclaim space from overwritten files

@@ -1,0 +1,25 @@
+{
+  "seed": 20261202,
+  "export_sha256": "384b1c83c448bb65bb74d8209ff7bb5004cc923f0ffafd3ac4dd7660b6762a31",
+  "eligible": 3152756,
+  "a_queries": 5000,
+  "c_queries": 5000,
+  "c_relevant_pairs": 36468,
+  "pool": 200000,
+  "rules": {
+    "min_words": 8,
+    "max_relevant": 20,
+    "years": 3,
+    "max_author_papers": 100
+  },
+  "ambiguous_author_keys": 24071,
+  "draws": {
+    "a_scanned": 5127,
+    "scanned": 217048
+  },
+  "files_sha256": {
+    "a_queries.tsv": "1aabe5af86f58712e534d3f77989b1f76c5ea13cd34c970466218e6c2db3013d",
+    "c_qrels.tsv": "f2701d4d1fc3a78c4107dbaa3a9ac2e1a604864b727719176e2b13afffbe5b2b",
+    "pool_ids.txt": "918485bbe0103e9b4dc91a8b18556a1dd45f5a23ffe96365bedb4ebc1684e5f1"
+  }
+}
