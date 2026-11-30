@@ -102,6 +102,10 @@ Indexing was off during the upload (`indexing_threshold: 0`) and set back to the
 | bm25 | 0.9824 | 0.9270 |
 | hybrid | 0.9876 | 0.9464 |
 
+Of the 118 dense misses, none has in its top 10 another paper whose normalized title is
+identical to the query (0 also when case is ignored), so the misses are not explained by
+duplicate titles.
+
 ## Latency
 
 Machine: Intel Core i7-1365U, 12 logical CPUs, 31.0 GiB of RAM (33,270,456,320 bytes),
