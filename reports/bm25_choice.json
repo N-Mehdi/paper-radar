@@ -1,0 +1,68 @@
+{
+  "rule": "higher nDCG@10 on the arXiv dev set wins, an exact tie keeps sparse",
+  "queries": 5000,
+  "documents": 100000,
+  "text": "normalized title as query, normalized abstract as document",
+  "k": 1.2,
+  "b": 0.75,
+  "top_k": 100,
+  "sparse_avg_len": 99.013,
+  "qdrant_server": "1.20.2",
+  "qdrant_client": "1.20.0",
+  "fastembed": "0.9.1",
+  "options": {
+    "sparse": {
+      "collection": "arxiv_dev_bm25_sparse",
+      "build_seconds": 27.5,
+      "no_hit_in_top_100": 125,
+      "query_ms_p50": 4.52,
+      "query_ms_p95": 6.89
+    },
+    "fulltext": {
+      "collection": "arxiv_dev_bm25_fulltext",
+      "build_seconds": 18.8,
+      "no_hit_in_top_100": 128,
+      "query_ms_p50": 6.36,
+      "query_ms_p95": 11.79
+    }
+  },
+  "metrics": {
+    "sparse": {
+      "ndcg@10": 0.88915,
+      "mrr@10": 0.87311,
+      "mrr": 0.8747,
+      "recall@10": 0.9388,
+      "recall@100": 0.975
+    },
+    "fulltext": {
+      "ndcg@10": 0.88862,
+      "mrr@10": 0.87253,
+      "mrr": 0.87412,
+      "recall@10": 0.9384,
+      "recall@100": 0.9744
+    }
+  },
+  "fulltext_minus_sparse": {
+    "ndcg@10": {
+      "delta": -0.00053,
+      "ci_low": -0.0012,
+      "ci_high": 0.00011
+    },
+    "mrr@10": {
+      "delta": -0.00058,
+      "ci_low": -0.00134,
+      "ci_high": 0.00017
+    },
+    "recall@10": {
+      "delta": -0.0004,
+      "ci_low": -0.0014,
+      "ci_high": 0.0004
+    },
+    "recall@100": {
+      "delta": -0.0006,
+      "ci_low": -0.0016,
+      "ci_high": 0.0002
+    }
+  },
+  "choice": "sparse"
+}

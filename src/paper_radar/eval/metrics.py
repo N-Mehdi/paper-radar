@@ -26,6 +26,15 @@ def mean(values: list[float]) -> float:
     return sum(values) / len(values)
 
 
+def percentile(values: list[float], fraction: float) -> float:
+    """Nearest-rank percentile: the smallest value with at least that fraction at or below."""
+    if not values:
+        raise ValueError("no values")
+    ordered = sorted(values)
+    position = max(1, math.ceil(fraction * len(ordered)))
+    return ordered[position - 1]
+
+
 def per_query(ranks: list[int]) -> dict[str, list[float]]:
     scores: dict[str, list[float]] = {
         "ndcg@10": [],
