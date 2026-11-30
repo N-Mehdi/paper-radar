@@ -146,7 +146,9 @@ uv run --env-file .env python -m paper_radar.finetune.measure_base
 ```
 
 The Kaggle script `kaggle/gen_benchmark` measures the two candidate query generators
-(throughput, non-finite logits, retention by format) on 2,000 training papers.
+(throughput, non-finite logits, retention by format) on 2,000 training papers, and
+`kaggle/gen_pairs` writes the pilot pairs (100,000 synthetic queries kept with Granite, the
+same papers with their title) and the queries of validation A2 with SmolLM3.
 
 ## Local maintenance
 

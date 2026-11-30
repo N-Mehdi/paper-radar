@@ -154,3 +154,48 @@ minutes), 2,000 training papers:
   over two sessions if needed.
 - The prompt is dominated by its input (311 prompt tokens and about 22 generated tokens per
   paper on average), so the throughput depends little on the format.
+
+### Second measurement
+
+Kernel run of 2026-11-30 (commit `ae904d4`, same 2,000 papers, 35 minutes):
+
+| | Granite 4.1 3B | SmolLM3 3B |
+|---|---:|---:|
+| Papers per second, transformers float16 | 6.24 | 6.89 |
+| Papers per second, vLLM 0.33.0 float16 | 11.64 | 13.42 |
+| vLLM query equal to the transformers one (greedy) | 98.0% | 97.8% |
+| Non-finite logits | 0 | 0 |
+| Questions kept (shape and top 20) | 84.8% | 77.2% |
+| Keyword queries kept | 77.5% | 80.3% |
+| All queries kept | 81.3% | 78.7% |
+| Queries that reuse an invented example | 0 of 2,000 | 0 of 2,000 |
+
+vLLM 0.33.0 installed at the first attempt in a uv environment (driver CUDA 13.0). Most
+keyword queries now have 5 to 7 words; 144 (Granite) and 75 (SmolLM3) still exceed 8 words.
+At the 8-word threshold, 102 Granite questions and 172 SmolLM3 questions are rejected as
+copies.
+
+Choice: **Granite for the training queries** (higher retention, fewer copies, similar
+throughput, no non-finite value), **SmolLM3 for A2**, **vLLM 0.33.0** as engine. For 100,000
+kept pairs, about 129,000 papers are needed (5% margin), about 3.1 hours of generation on the
+two T4 plus loading and the top-20 filter.
+
+## Full generation
+
+`kaggle/gen_pairs` with `paper_radar.finetune.generation`: training papers in one order
+(seed 20261204), chunks of 5,000 written atomically (a stopped run resumes from the first
+missing chunk, with its previous output attached), Granite until 100,000 pairs pass the shape
+checks and the top-20 filter, then the 2,500 A2 queries of SmolLM3 (seed 20261205, 1,250 per
+format, shape checks only). Prompts are passed to vLLM as token ids, so the special tokens
+are those of the chat template.
+
+Frozen outputs, with their sha256 in this report once the run is done:
+
+- `generated.jsonl`: every generated training query, with arxiv_id, format, query, kept or
+  not, and the reasons;
+- `pairs_source2.jsonl`: the first 100,000 kept pairs in chunk order;
+- `pairs_source1.jsonl`: the same 100,000 papers with their title as query;
+- `a2.jsonl`: the A2 queries with the same fields as `generated.jsonl`.
+
+The vLLM outputs can differ slightly between runs, so these files, not a new run, define the
+pilot data.
