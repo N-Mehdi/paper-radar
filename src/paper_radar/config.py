@@ -21,8 +21,8 @@ REQUIRED_VARS = (
     "QDRANT_URL",
 )
 
-# Needed only by the OAI-PMH client.
-OPTIONAL_VARS = ("ARXIV_CONTACT",)
+# ARXIV_CONTACT: only the OAI-PMH client. ENCODER_URL: only the daily index sync.
+OPTIONAL_VARS = ("ARXIV_CONTACT", "ENCODER_URL")
 
 PROJECT_URL = "https://github.com/N-Mehdi/paper-radar"
 
@@ -44,6 +44,7 @@ class Settings:
     s3_bucket: str
     qdrant_url: str
     arxiv_contact: str
+    encoder_url_value: str = ""
 
     def __repr__(self) -> str:
         # Secrets stay out of logs and tracebacks.
@@ -51,7 +52,7 @@ class Settings:
             "Settings("
             f"postgres={self.postgres_host}:{self.postgres_port}/{self.postgres_db}, "
             f"s3={self.s3_endpoint_url}/{self.s3_bucket}, "
-            f"qdrant={self.qdrant_url})"
+            f"qdrant={self.qdrant_url}, encoder={self.encoder_url_value or None})"
         )
 
     @property
@@ -60,6 +61,12 @@ class Settings:
             f"postgresql://{self.postgres_user}:{self.postgres_password}"
             f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
         )
+
+    @property
+    def encoder_url(self) -> str:
+        if self.encoder_url_value == "":
+            raise MissingSettingError("missing environment variables: ENCODER_URL")
+        return self.encoder_url_value
 
     @property
     def arxiv_user_agent(self) -> str:
@@ -103,4 +110,5 @@ def load_settings(environ: Mapping[str, str] | None = None) -> Settings:
         s3_bucket=values["S3_BUCKET"],
         qdrant_url=values["QDRANT_URL"],
         arxiv_contact=values["ARXIV_CONTACT"],
+        encoder_url_value=values["ENCODER_URL"],
     )

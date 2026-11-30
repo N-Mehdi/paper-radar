@@ -29,6 +29,7 @@ x-airflow-common: &airflow-common
     S3_SECRET_KEY: ${S3_SECRET_KEY}
     S3_BUCKET: ${S3_BUCKET}
     QDRANT_URL: http://qdrant:6333
+    ENCODER_URL: http://encoder:8000
     ARXIV_CONTACT: ${ARXIV_CONTACT:-}
   volumes:
     - ./dags:/opt/airflow/dags:ro
@@ -96,6 +97,22 @@ services:
     restart: unless-stopped
 
   # Creates the Airflow metadata database on the shared server when missing.
+  # bge encoder over HTTP (paper_radar.encoder_service), CPU, weights in the image.
+  encoder:
+    build:
+      context: .
+      dockerfile: docker/encoder/Dockerfile
+    image: paper-radar-encoder:0.1.0
+    ports:
+      - "127.0.0.1:8001:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    restart: unless-stopped
+
   airflow-db-init:
     image: postgres:18.7-trixie
     environment:
