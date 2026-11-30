@@ -34,6 +34,23 @@ TEMPLATE_PATCHES = {"smollm3": ('strftime_now("%d %B %Y")', f'"{TEMPLATE_DATE}"'
 ABSTRACT_MAX_TOKENS = 384
 TOP_N = 20
 SYSTEM = "You write queries for a search engine over scientific papers."
+# Invented examples of the keyword form, from fields unrelated to one another. Generated
+# queries that reuse one are counted (copies_example).
+KEYWORD_EXAMPLES = (
+    "sparse attention long documents",
+    "dark matter dwarf galaxy rotation curves",
+    "graph coloring approximation lower bounds",
+)
+
+
+def _quoted(items: tuple[str, ...]) -> str:
+    parts = []
+    for item in items:
+        parts.append(f'"{item}"')
+    return ", ".join(parts)
+
+
+_EXAMPLES_TEXT = _quoted(KEYWORD_EXAMPLES)
 PROMPTS = {
     "question": (
         "Here is the abstract of a research paper.\n\n"
@@ -47,17 +64,19 @@ PROMPTS = {
     "keywords": (
         "Here is the abstract of a research paper.\n\n"
         "Abstract: {abstract}\n\n"
-        "Write the keywords, 2 to 8 words, that a researcher looking for papers could type "
-        "into the search bar of the search engine to find this paper. Use your own words, not a "
-        "full sentence and no question mark; do not copy long phrases from the abstract. Do not "
-        'mention the title, the authors, "this paper" or "the abstract". Reply with the '
-        "keywords only."
+        "Write one search query of 2 to 8 words in total, as typed in a search bar: a few key "
+        "terms in a row, not a list, no commas, no question mark. Examples of the form, from "
+        "other fields: " + _EXAMPLES_TEXT + ". Use your own words and do not copy long phrases "
+        'from the abstract. Do not mention the title, the authors, "this paper" or "the '
+        'abstract". Reply with the query only.'
     ),
 }
 MAX_NEW_TOKENS = {"question": 48, "keywords": 24}
 WORDS = {"question": (5, 30), "keywords": (2, 8)}
-# A run of this many words shared with the abstract counts as a copied long phrase.
-COPY_RUN = 6
+# A run of this many words shared with the abstract counts as a copied long phrase. Shorter
+# runs are mostly technical terms (measured on the first benchmark: 6 rejected 29 to 37% of
+# the questions).
+COPY_RUN = 8
 TITLE_RATIO = 0.9
 FORBIDDEN = ("this paper", "this study", "this work", "the abstract", "the authors")
 _PREFIX = re.compile(r"^(question|keywords?|query|search)\s*:\s*", re.IGNORECASE)
@@ -115,6 +134,15 @@ def clean_output(text: str) -> str:
             break
     line = _PREFIX.sub("", line).strip().strip(_QUOTES).strip()
     return clean_spaces(line)
+
+
+def copies_example(query: str) -> bool:
+    """True when the query contains one of the invented keyword examples."""
+    key = title_key(query)
+    for example in KEYWORD_EXAMPLES:
+        if title_key(example) in key:
+            return True
+    return False
 
 
 def shares_run(query: str, abstract: str, run: int = COPY_RUN) -> bool:
