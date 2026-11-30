@@ -62,10 +62,15 @@ def local_path(directory: Path, source: Source) -> Path:
 
 def download(directory: Path = DEFAULT_DIR) -> dict[str, Path]:
     """Fetch the three files if needed and check their sha256. Returns name -> path."""
+    return download_sources(directory, SOURCES)
+
+
+def download_sources(directory: Path, sources: dict[str, Source]) -> dict[str, Path]:
+    """Fetch pinned Hub files if needed and check their sha256. Returns name -> path."""
     from huggingface_hub import hf_hub_download
 
     paths = {}
-    for name, source in SOURCES.items():
+    for name, source in sources.items():
         target = local_path(directory, source)
         if not target.exists() or file_sha256(target) != source.sha256:
             hf_hub_download(
@@ -81,10 +86,10 @@ def download(directory: Path = DEFAULT_DIR) -> dict[str, Path]:
     return paths
 
 
-def source_record() -> dict[str, dict[str, str]]:
+def source_record(sources: dict[str, Source] | None = None) -> dict[str, dict[str, str]]:
     """Repos, revisions, files and sha256 for manifests and reports."""
     record = {}
-    for name, source in SOURCES.items():
+    for name, source in (SOURCES if sources is None else sources).items():
         record[name] = {
             "repo": source.repo,
             "revision": source.revision,

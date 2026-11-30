@@ -254,45 +254,33 @@ def write_ids(path: Path, ids: set[str]) -> None:
     path.write_text("\n".join(sorted(ids)) + "\n", encoding="utf-8")
 
 
-def main(argv: list[str] | None = None) -> None:
-    from paper_radar.config import load_settings
-
-    parser = argparse.ArgumentParser(description="Find SCIDOCS papers in the arXiv corpus.")
-    parser.add_argument("--corpus-dir", type=Path, default=DEFAULT_DIR)
-    parser.add_argument("--scidocs-dir", type=Path, default=scidocs.DEFAULT_DIR)
-    parser.add_argument("--collection", default=store.COLLECTION)
-    parser.add_argument("--build-report", type=Path, default=Path("reports/indexing_build.json"))
-    parser.add_argument("--split-dir", type=Path, default=SPLIT_DIR)
-    parser.add_argument("--report", type=Path, default=REPORT)
-    args = parser.parse_args(argv)
-
+def detect(
+    items: list[tuple[str, str]],
+    corpus: Path,
+    client: Any,
+    collection: str,
+    avg_len: float,
+    split_dir: Path,
+    sources: dict[str, Any],
+) -> dict[str, Any]:
+    """Match the titles, write the two id lists to split_dir and return the report."""
     started = time.time()
-    paths = scidocs.download(args.scidocs_dir)
-    items = scidocs_items(
-        scidocs.read_corpus(paths["corpus"]),
-        scidocs.read_queries(paths["queries"]),
-        scidocs.read_qrels(paths["qrels"]),
-    )
-    keys = arxiv_keys(args.corpus_dir / CORPUS_FILE)
+    keys = arxiv_keys(corpus)
     keys_seconds = round(time.time() - started, 1)
-    build = json.loads(args.build_report.read_text(encoding="utf-8"))
-    if build["bm25"] != "sparse":
-        raise RuntimeError("candidate search expects the sparse BM25 option")
-    model = bm25.load_sparse_model(build["avg_len"])
-    client = store.connect(load_settings().qdrant_url)
+    model = bm25.load_sparse_model(avg_len)
 
     def candidates_of(title: str) -> list[tuple[str, str]]:
-        return bm25_candidates(client, args.collection, model, title)
+        return bm25_candidates(client, collection, model, title)
 
     result = match_all(items, keys, candidates_of)
-    write_ids(args.split_dir / EXACT_FILE, result["exact_ids"])
-    write_ids(args.split_dir / FUZZY_FILE, result["fuzzy_ids"])
+    write_ids(split_dir / EXACT_FILE, result["exact_ids"])
+    write_ids(split_dir / FUZZY_FILE, result["fuzzy_ids"])
 
     dev_queries, dev_documents = arxiv_dev.load_split()
     leaked = result["exact_ids"].union(result["fuzzy_ids"])
     nearest = sorted(result["fuzzy_only_matches"], key=lambda match: match["ratio"])[:SAMPLE]
     titles = {}
-    table = pq.read_table(args.corpus_dir / CORPUS_FILE, columns=["arxiv_id", "title"])
+    table = pq.read_table(corpus, columns=["arxiv_id", "title"])
     wanted = set()
     for match in nearest:
         wanted.add(match["arxiv_id"])
@@ -313,13 +301,13 @@ def main(argv: list[str] | None = None) -> None:
     arxiv_papers = 0
     for ids in keys.values():
         arxiv_papers += len(ids)
-    report = {
-        "sources": scidocs.source_record(),
+    return {
+        "sources": sources,
         "arxiv_papers": arxiv_papers,
         "threshold": THRESHOLD,
         "candidates": CANDIDATES,
-        "collection": args.collection,
-        "bm25_avg_len": build["avg_len"],
+        "collection": collection,
+        "bm25_avg_len": avg_len,
         "counts_by_role": result["counts"],
         "arxiv_ids": {
             "exact": len(result["exact_ids"]),
@@ -337,6 +325,38 @@ def main(argv: list[str] | None = None) -> None:
         },
         "seconds": {"keys": keys_seconds, "total": round(time.time() - started, 1)},
     }
+
+
+def main(argv: list[str] | None = None) -> None:
+    from paper_radar.config import load_settings
+
+    parser = argparse.ArgumentParser(description="Find SCIDOCS papers in the arXiv corpus.")
+    parser.add_argument("--corpus-dir", type=Path, default=DEFAULT_DIR)
+    parser.add_argument("--scidocs-dir", type=Path, default=scidocs.DEFAULT_DIR)
+    parser.add_argument("--collection", default=store.COLLECTION)
+    parser.add_argument("--build-report", type=Path, default=Path("reports/indexing_build.json"))
+    parser.add_argument("--split-dir", type=Path, default=SPLIT_DIR)
+    parser.add_argument("--report", type=Path, default=REPORT)
+    args = parser.parse_args(argv)
+
+    paths = scidocs.download(args.scidocs_dir)
+    items = scidocs_items(
+        scidocs.read_corpus(paths["corpus"]),
+        scidocs.read_queries(paths["queries"]),
+        scidocs.read_qrels(paths["qrels"]),
+    )
+    build = json.loads(args.build_report.read_text(encoding="utf-8"))
+    if build["bm25"] != "sparse":
+        raise RuntimeError("candidate search expects the sparse BM25 option")
+    report = detect(
+        items,
+        args.corpus_dir / CORPUS_FILE,
+        store.connect(load_settings().qdrant_url),
+        args.collection,
+        build["avg_len"],
+        args.split_dir,
+        scidocs.source_record(),
+    )
     args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
 

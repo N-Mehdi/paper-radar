@@ -1,0 +1,172 @@
+{
+  "sources": {
+    "query": {
+      "repo": "princeton-nlp/LitSearch",
+      "revision": "9573fb284a1026c998df47024b888a163f0f0e25",
+      "file": "query/full-00000-of-00001.parquet",
+      "sha256": "38cdbe4a6b7a7f5776d08055bfbf6e4511000aa2a523866592b4bb273388b914"
+    },
+    "corpus_0": {
+      "repo": "princeton-nlp/LitSearch",
+      "revision": "9573fb284a1026c998df47024b888a163f0f0e25",
+      "file": "corpus_clean/full-00000-of-00006.parquet",
+      "sha256": "f0477a38be6f83a87ac76e76c5c6fa9dd590c7e388bd0c9cf3a602b909e52d86"
+    },
+    "corpus_1": {
+      "repo": "princeton-nlp/LitSearch",
+      "revision": "9573fb284a1026c998df47024b888a163f0f0e25",
+      "file": "corpus_clean/full-00001-of-00006.parquet",
+      "sha256": "a82e002f8423e4c150b2e07bc983bc25425baa90af4dd2b9877e54617ace5beb"
+    },
+    "corpus_2": {
+      "repo": "princeton-nlp/LitSearch",
+      "revision": "9573fb284a1026c998df47024b888a163f0f0e25",
+      "file": "corpus_clean/full-00002-of-00006.parquet",
+      "sha256": "30ee83c73f547e9dc841e74f9f88e3f132018599bd3c04c2e06ad69750a54cd0"
+    },
+    "corpus_3": {
+      "repo": "princeton-nlp/LitSearch",
+      "revision": "9573fb284a1026c998df47024b888a163f0f0e25",
+      "file": "corpus_clean/full-00003-of-00006.parquet",
+      "sha256": "bbc5b74d533e6d978a7621724864c24aa8a2e9c1ec7d1ace51f6c4ad7e62d9f6"
+    },
+    "corpus_4": {
+      "repo": "princeton-nlp/LitSearch",
+      "revision": "9573fb284a1026c998df47024b888a163f0f0e25",
+      "file": "corpus_clean/full-00004-of-00006.parquet",
+      "sha256": "c9c110a457efe2553f90ff1a4419c1f4a6a50a8b49bce47bf89ff01b7871d6ad"
+    },
+    "corpus_5": {
+      "repo": "princeton-nlp/LitSearch",
+      "revision": "9573fb284a1026c998df47024b888a163f0f0e25",
+      "file": "corpus_clean/full-00005-of-00006.parquet",
+      "sha256": "38d333622bd085d623c306c31a871b9d19c80230b28eeb9f0aaa555acc6e674a"
+    }
+  },
+  "arxiv_papers": 3269967,
+  "threshold": 0.95,
+  "candidates": 20,
+  "collection": "arxiv",
+  "bm25_avg_len": 107.06228717292866,
+  "counts_by_role": {
+    "query": {
+      "papers": 0,
+      "exact": 0,
+      "fuzzy_only": 0,
+      "any": 0
+    },
+    "relevant": {
+      "papers": 574,
+      "exact": 445,
+      "fuzzy_only": 5,
+      "any": 450
+    },
+    "other": {
+      "papers": 63609,
+      "exact": 14200,
+      "fuzzy_only": 594,
+      "any": 14794
+    }
+  },
+  "arxiv_ids": {
+    "exact": 14565,
+    "fuzzy_only": 598,
+    "total": 15163
+  },
+  "exact_items_short_title": 215,
+  "short_title_words": 3,
+  "blocking_recall_on_exact": 0.9919,
+  "fuzzy_only_ratio_buckets": {
+    "[0.95, 0.96)": 28,
+    "[0.96, 0.97)": 33,
+    "[0.97, 0.98)": 33,
+    "[0.98, 0.99)": 99,
+    "[0.99, 1.00)": 411
+  },
+  "fuzzy_only_nearest_threshold": [
+    {
+      "arxiv_id": "2008.04885",
+      "arxiv_title": "The Sockeye 2 Neural Machine Translation Toolkit at AMTA 2020",
+      "ratio": 0.95
+    },
+    {
+      "arxiv_id": "2112.08289",
+      "arxiv_title": "Decomposing Natural Logic Inferences in Neural NLI",
+      "ratio": 0.9505
+    },
+    {
+      "arxiv_id": "2206.05530",
+      "arxiv_title": "Memorization-Dilation: Modeling Neural Collapse Under Label Noise",
+      "ratio": 0.9508
+    },
+    {
+      "arxiv_id": "1412.6574",
+      "arxiv_title": "Visual Instance Retrieval with Deep Convolutional Networks",
+      "ratio": 0.9508
+    },
+    {
+      "arxiv_id": "2210.06312",
+      "arxiv_title": "Changing the Representation: Examining Language Representation for Neural Sign Language Production",
+      "ratio": 0.951
+    },
+    {
+      "arxiv_id": "2010.10757",
+      "arxiv_title": "RECONSIDER: Re-Ranking using Span-Focused Cross-Attention for Open Domain Question Answering",
+      "ratio": 0.9529
+    },
+    {
+      "arxiv_id": "2109.12941",
+      "arxiv_title": "PicTalky: Augmentative and Alternative Communication Software for Language Developmental Disabilities",
+      "ratio": 0.9529
+    },
+    {
+      "arxiv_id": "1806.04270",
+      "arxiv_title": "Learning Multilingual Topics from Incomparable Corpus",
+      "ratio": 0.9533
+    },
+    {
+      "arxiv_id": "1908.01000",
+      "arxiv_title": "InfoGraph: Unsupervised and Semi-supervised Graph-Level Representation Learning via Mutual Information Maximization",
+      "ratio": 0.954
+    },
+    {
+      "arxiv_id": "2206.10265",
+      "arxiv_title": "KnowDA: All-in-One Knowledge Mixture Model for Data Augmentation in Low-Resource NLP",
+      "ratio": 0.954
+    },
+    {
+      "arxiv_id": "1506.03257",
+      "arxiv_title": "Combining Temporal Information and Topic Modeling for Cross-Document Event Ordering",
+      "ratio": 0.954
+    },
+    {
+      "arxiv_id": "2204.14264",
+      "arxiv_title": "Polyglot Prompt: Multilingual Multitask PrompTraining",
+      "ratio": 0.9541
+    },
+    {
+      "arxiv_id": "2105.10719",
+      "arxiv_title": "Can We Faithfully Represent Masked States to Compute Shapley Values on a DNN?",
+      "ratio": 0.9542
+    },
+    {
+      "arxiv_id": "1108.3843",
+      "arxiv_title": "Using Inverse lambda and Generalization to Translate English to Formal Languages",
+      "ratio": 0.9548
+    },
+    {
+      "arxiv_id": "1904.01464",
+      "arxiv_title": "Training Data Augmentation for Context-Sensitive Neural Lemmatization Using Inflection Tables and Raw Text",
+      "ratio": 0.9557
+    }
+  ],
+  "arxiv_dev_overlap": {
+    "queries": 21,
+    "documents": 480
+  },
+  "seconds": {
+    "keys": 27.6,
+    "total": 1024.2
+  },
+  "scidocs_leak_overlap": 248
+}
