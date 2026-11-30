@@ -1,12 +1,13 @@
 # Fine-tuning (phase 7)
 
-Phase 7 compares two sources of training pairs at equal volume (200,000 each, on the same
+Phase 7 compares two sources of training pairs at equal volume (100,000 each, on the same
 papers): the title as query, and a short query written by an open instruction LLM from the
-abstract. The choice is made on validation sets A and A2, with C reported. SCIDOCS and
-LitSearch are measured only at the end, on the retained model. This part (7a) covers the
-splits, the validation sets and the base model on them; the choice rules below were written
-before any pilot was trained. Raw numbers:
-[litsearch_leaks.json](litsearch_leaks.json), [validation_base.json](validation_base.json).
+abstract. More synthetic pairs are generated only if source 2 wins. The choice is made on
+validation sets A and A2, with C reported. SCIDOCS and LitSearch are measured only at the
+end, on the retained model. This part (7a) covers the splits, the validation sets and the
+base model on them; the choice rules below were written before any pilot was trained. Raw
+numbers: [litsearch_leaks.json](litsearch_leaks.json),
+[validation_base.json](validation_base.json).
 
 ## Rules set before any pilot result
 
@@ -127,3 +128,29 @@ SmolLM3 chat template writes the current date into the system prompt; `query_gen
 that call with a fixed date (29 November 2026, the export day) for the benchmark and the
 full generation, so that prompts and greedy outputs are reproducible. Results come after
 this part is pushed.
+
+### First measurement and the changes it led to
+
+Kernel run of 2026-11-30 (commit `4719ec6`, 2 T4, transformers 5.20.2 in float16, 18.6
+minutes), 2,000 training papers:
+
+| | Granite 4.1 3B | SmolLM3 3B |
+|---|---:|---:|
+| Papers per second (both GPUs) | 6.38 | 6.89 |
+| Non-finite logits | 0 | 0 |
+| Questions kept (shape and top 20) | 66.9% | 58.8% |
+| Keyword queries kept | 16.0% | 7.9% |
+
+- Both models wrote keyword lists of 9 to 15 words instead of one query of 2 to 8 words. The
+  keyword prompt now asks for "one search query of 2 to 8 words in total ... not a list, no
+  commas" with three invented examples of the form from unrelated fields; generated queries
+  that reuse an example are counted.
+- 29% to 37% of the questions shared a run of 6 words with the abstract, mostly technical
+  noun phrases. The copy threshold is now 8 words (895 and 832 questions of 1,016 pass the
+  shape checks at 8, against 709 and 633 at 6).
+- vLLM was not measured: the virtual environment could not be created. The driver reports
+  CUDA 13.0, so the second measurement tries vLLM 0.33.0 (built for CUDA 13) once, in an
+  environment created by uv. If it fails, the generation runs with transformers and resumes
+  over two sessions if needed.
+- The prompt is dominated by its input (311 prompt tokens and about 22 generated tokens per
+  paper on average), so the throughput depends little on the format.
