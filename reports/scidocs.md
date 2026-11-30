@@ -115,6 +115,11 @@ Findings:
   below dense, with an interval that excludes 0 on both subsets: equal-weight fusion with a
   much weaker list costs quality here. This is a measure, not a tuning target: fusion
   settings are not chosen on SCIDOCS.
+- Fusion is compared in phase 8 on the arXiv dev set, in the same grid as `hnsw_ef` and
+  vector quantization: dense alone, RRF with equal weights, and RRF with a BM25 weight of
+  0.25 and of 0.5. That set favors BM25, since a title shares many words with its own
+  abstract, so a fusion gain there is a weaker signal than it looks. Dense stays the
+  default mode unless fusion shows a clear gain; the API exposes a `mode` parameter.
 - HNSW loses nothing measurable against the exact scan on 25,657 points.
 - The 846 leak-free queries score about 0.009 nDCG@10 higher than the full set for every
   mode, so the 154 leaked queries are slightly harder, not easier. The gap exists before any
