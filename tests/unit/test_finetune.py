@@ -294,3 +294,17 @@ def test_render_prompt_cuts_and_normalizes_the_abstract(monkeypatch):
     )
     assert "Abstract: One alpha two\n" in prompt
     assert prompt.endswith("assistant:")
+
+
+def test_copies_example():
+    assert query_gen.copies_example("Dark matter dwarf galaxy rotation curves")
+    assert query_gen.copies_example("new sparse attention long documents models")
+    assert not query_gen.copies_example("dwarf galaxy rotation")
+    for example in query_gen.KEYWORD_EXAMPLES:
+        assert f'"{example}"' in query_gen.PROMPTS["keywords"]
+
+
+def test_copy_run_threshold_is_eight_words():
+    abstract = "one two three four five six seven eight nine ten"
+    assert not query_gen.shares_run("x one two three four five six seven y", abstract)
+    assert query_gen.shares_run("x one two three four five six seven eight y", abstract)
