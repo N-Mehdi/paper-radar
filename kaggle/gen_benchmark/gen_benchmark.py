@@ -81,25 +81,17 @@ def sample_papers(clone_dir, corpus):
 
 
 def render_prompts(name, papers):
-    """Chat-formatted prompts with the abstract cut at ABSTRACT_MAX_TOKENS tokens."""
+    """Chat-formatted prompts, with the fixed template date of query_gen."""
     from transformers import AutoTokenizer
 
     from paper_radar.finetune import query_gen
-    from paper_radar.text.normalize import normalize_text
 
     model_id, revision = query_gen.GENERATORS[name]
     tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision)
+    query_gen.prepare_tokenizer(name, tokenizer)
     prompts = []
     for paper in papers:
-        ids = tokenizer(normalize_text(paper["abstract"]), add_special_tokens=False)["input_ids"]
-        abstract = tokenizer.decode(ids[: query_gen.ABSTRACT_MAX_TOKENS])
-        text = tokenizer.apply_chat_template(
-            query_gen.messages(abstract, paper["format"]),
-            tokenize=False,
-            add_generation_prompt=True,
-            **query_gen.TEMPLATE_KWARGS[name],
-        )
-        prompts.append(text)
+        prompts.append(query_gen.render_prompt(name, tokenizer, paper["abstract"], paper["format"]))
     return prompts
 
 
