@@ -1,0 +1,65 @@
+{
+  "machine": {
+    "ram_bytes": 33270456320,
+    "cpu": "13th Gen Intel(R) Core(TM) i7-1365U",
+    "logical_cpus": 12
+  },
+  "qdrant_storage_bytes": {
+    "allocated": 15683731456,
+    "apparent": 16201542259
+  },
+  "bm25": "sparse",
+  "queries": 1000,
+  "top_k": 10,
+  "rrf_k": 60,
+  "prefetch_limit": 100,
+  "transport": "gRPC, one query at a time, client-side wall time",
+  "qdrant_client": "1.20.0",
+  "modes": {
+    "dense": {
+      "cold": {
+        "p50_ms": 24.85,
+        "p95_ms": 68.75,
+        "mean_ms": 30.25
+      },
+      "warm": {
+        "p50_ms": 7.02,
+        "p95_ms": 12.96,
+        "mean_ms": 8.32
+      },
+      "qdrant_memory_after": "2.874GiB / 30.99GiB"
+    },
+    "bm25": {
+      "cold": {
+        "p50_ms": 10.76,
+        "p95_ms": 14.87,
+        "mean_ms": 10.56
+      },
+      "warm": {
+        "p50_ms": 10.57,
+        "p95_ms": 14.64,
+        "mean_ms": 10.41
+      },
+      "qdrant_memory_after": "2.834GiB / 30.99GiB"
+    },
+    "hybrid": {
+      "cold": {
+        "p50_ms": 23.43,
+        "p95_ms": 71.03,
+        "mean_ms": 29.73
+      },
+      "warm": {
+        "p50_ms": 17.44,
+        "p95_ms": 23.24,
+        "mean_ms": 17.5
+      },
+      "qdrant_memory_after": "2.88GiB / 30.99GiB"
+    }
+  },
+  "bm25_query_encoding": {
+    "p50_ms": 0.02,
+    "p95_ms": 0.04,
+    "mean_ms": 0.65
+  },
+  "qdrant_server": "1.20.2"
+}

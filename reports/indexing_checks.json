@@ -1,0 +1,25 @@
+{
+  "ids": {
+    "count_exact": 3269967,
+    "corpus_rows": 3269967,
+    "missing": 0,
+    "unexpected": 0,
+    "wrong_point_ids": 0,
+    "passed": true
+  },
+  "self_retrieval": {
+    "queries": 5000,
+    "dense": {
+      "hit@10": 0.9764,
+      "mrr@10": 0.94165
+    },
+    "bm25": {
+      "hit@10": 0.9824,
+      "mrr@10": 0.92699
+    },
+    "hybrid": {
+      "hit@10": 0.9876,
+      "mrr@10": 0.94642
+    }
+  }
+}

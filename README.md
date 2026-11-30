@@ -40,6 +40,41 @@ uv run --env-file .env python -m paper_radar.analysis.tokenization
 uv run python -m paper_radar.analysis.tokenization_report
 ```
 
+## Indexing
+
+The corpus is `papers_latest`, exported to Parquet (one row group of 100,000 papers per
+shard) and uploaded as the private Kaggle dataset `paper-radar-corpus`. The kernel
+`kaggle/encode_corpus` encodes it with `BAAI/bge-base-en-v1.5` on two T4 GPUs and writes
+float32 L2-normalized vectors, the arXiv ids in the same order and a manifest per shard.
+The Qdrant collection `arxiv` holds one point per paper:
+
+- `dense`: 768 float32 dimensions, cosine, HNSW `m=16`, `ef_construct=100`;
+- `bm25`: sparse vectors from fastembed `Qdrant/bm25` (`k=1.2`, `b=0.75`, English Snowball
+  stemmer, `avg_len` measured on the corpus), with the Qdrant `idf` modifier;
+- payload: `arxiv_id`, `version`, `title`, `primary_category`, `categories`,
+  `first_submitted_at`, `update_date`, with keyword and datetime indexes.
+
+Hybrid search fuses the top 100 of each list with RRF, `k=60`. The BM25 option (fastembed
+sparse vectors or the Qdrant full-text index with BM25 scoring) was chosen on nDCG@10 on the
+arXiv dev set. Results are in [reports/indexing.md](reports/indexing.md).
+
+```bash
+uv sync --all-groups
+# Export and encoding (phase 4a)
+uv run --env-file .env python -m paper_radar.embed.export
+cd /tmp && kaggle kernels output <user>/paper-radar-encode-corpus -p <repo>/data --page-size 200
+# BM25 option on the dev set, build, checks, CPU against GPU vectors, latency
+uv run --env-file .env python -m paper_radar.eval.bm25_choice
+uv run --env-file .env python -m paper_radar.index.build
+uv run --env-file .env python -m paper_radar.index.checks
+uv run python -m paper_radar.embed.consistency
+uv run --env-file .env python -m paper_radar.index.latency
+```
+
+`kernels output` lists 20 files per page by default, so `--page-size 200` is needed to get
+every shard. The dependency group `encode` installs torch from the PyTorch CPU index and
+is only used for the local consistency check; CI installs every group except this one.
+
 ## Local maintenance
 
 ### SeaweedFS: reclaim space from overwritten files
