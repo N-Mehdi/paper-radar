@@ -2,10 +2,30 @@
 
 Phase 7 compares two sources of training pairs at equal volume (200,000 each, on the same
 papers): the title as query, and a short query written by an open instruction LLM from the
-abstract. The choice is made on validation set A, with C reported. SCIDOCS and LitSearch are
-measured only at the end, on the retained model. This part (7a) covers the splits, the
-validation sets and the base model on them. Raw numbers:
+abstract. The choice is made on validation sets A and A2, with C reported. SCIDOCS and
+LitSearch are measured only at the end, on the retained model. This part (7a) covers the
+splits, the validation sets and the base model on them; the choice rules below were written
+before any pilot was trained. Raw numbers:
 [litsearch_leaks.json](litsearch_leaks.json), [validation_base.json](validation_base.json).
+
+## Rules set before any pilot result
+
+- **A favors BM25.** On A, BM25 reaches an nDCG@10 of 0.514 against 0.467 for the dense base
+  model (section "Base model on A and C"): the removed sentence shares words with the rest
+  of its abstract, so A rewards lexical matching. A gain on A alone could come from a model
+  that matches words better rather than one that searches better.
+- **A2, synthetic queries on held-out papers.** 2,500 papers of the validation pool (never
+  in training), half with a question and half with keyword queries, written by the generator
+  that is not used for the training queries, so that A2 does not reward the style of the
+  training generator. Only the shape checks apply, not the top-20 filter, so A2 does not
+  keep only the queries the base model already answers; dropped queries are counted. The
+  relevant document is the paper itself among the 200,000 pool papers. A2 is generated
+  together with the full generation.
+- **Choice between the two sources.** With d the paired difference source 2 minus
+  source 1 (fine-tuned models, nDCG@10, 95% bootstrap interval over queries): source 2
+  (synthetic queries) wins if d is positive on A2 and its interval on A is not entirely
+  below 0. Otherwise source 1 (titles) wins. C is reported, not used for the choice.
+  SCIDOCS and LitSearch are measured only at the end, on the retained model.
 
 ## Splits
 
@@ -100,5 +120,7 @@ supports CUDA 12.9.
 
 Prompts, formats and shape checks are in `paper_radar.finetune.query_gen`: greedy decoding,
 abstract cut at 384 tokens, at most 48 new tokens for a question and 24 for keywords. The
-SmolLM3 chat template writes the current date into the system prompt. Results come after
+SmolLM3 chat template writes the current date into the system prompt; `query_gen` replaces
+that call with a fixed date (29 November 2026, the export day) for the benchmark and the
+full generation, so that prompts and greedy outputs are reproducible. Results come after
 this part is pushed.
