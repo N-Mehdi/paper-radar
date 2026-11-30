@@ -87,11 +87,17 @@ SCIDOCS papers that are also in the arXiv corpus are listed by arXiv id in
 BM25 candidates), to keep them out of fine-tuning. Details in
 [reports/scidocs.md](reports/scidocs.md).
 
+The Kaggle script `kaggle/encode_scidocs` encodes the documents and queries on one T4.
+`paper_radar.eval.scidocs_eval` checks its output, builds the Qdrant collection `scidocs` and
+reports nDCG@10 and Recall@100 for dense, BM25 and hybrid search, on all 1,000 queries and on
+the 846 whose title matches no arXiv paper. Results are in
+[reports/scidocs.md](reports/scidocs.md).
+
 ```bash
 uv run --env-file .env python -m paper_radar.eval.scidocs_leaks
+cd /tmp && kaggle kernels output <user>/paper-radar-encode-scidocs -p <repo>/data/kaggle_scidocs
+uv run --env-file .env python -m paper_radar.eval.scidocs_eval
 ```
-
-The Kaggle script `kaggle/encode_scidocs` encodes the documents and queries on one T4.
 
 ## Local maintenance
 

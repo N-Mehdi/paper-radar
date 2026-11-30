@@ -185,6 +185,60 @@ def match_all(
     }
 
 
+def read_leak_ids(split_dir: Path = SPLIT_DIR) -> set[str]:
+    ids = set()
+    for name in (EXACT_FILE, FUZZY_FILE):
+        for line in (split_dir / name).read_text(encoding="utf-8").splitlines():
+            if line:
+                ids.add(line)
+    return ids
+
+
+def close_enough(first: str, second: str, threshold: float = THRESHOLD) -> bool:
+    """ratio >= threshold, after the cheaper upper bounds of difflib."""
+    matcher = difflib.SequenceMatcher(None, first, second, autojunk=False)
+    return (
+        matcher.real_quick_ratio() >= threshold
+        and matcher.quick_ratio() >= threshold
+        and matcher.ratio() >= threshold
+    )
+
+
+def leaked_titles(titles: list[str], leak_titles: list[str]) -> list[bool]:
+    """For each title: same key as a leaked arXiv title, or a ratio of at least THRESHOLD.
+
+    Uses only the versioned arXiv ids, so the split of SCIDOCS queries can be rebuilt without
+    the collection. On the 1,000 queries it gives the same 154 as the BM25 candidate search.
+    """
+    keys = set()
+    for title in leak_titles:
+        keys.add(title_key(title))
+    flags = []
+    for title in titles:
+        key = title_key(title)
+        leaked = key in keys
+        if not leaked and key:
+            for other in keys:
+                if close_enough(key, other):
+                    leaked = True
+                    break
+        flags.append(leaked)
+    return flags
+
+
+def arxiv_titles(corpus: Path, ids: set[str]) -> list[str]:
+    table = pq.read_table(corpus, columns=["arxiv_id", "title"])
+    titles = []
+    for arxiv_id, title in zip(
+        table.column("arxiv_id").to_pylist(), table.column("title").to_pylist(), strict=True
+    ):
+        if arxiv_id in ids:
+            titles.append(title)
+    if len(titles) != len(ids):
+        raise ValueError("some leaked arXiv ids are not in the corpus export")
+    return titles
+
+
 def ratio_buckets(matches: list[dict[str, Any]]) -> dict[str, int]:
     buckets = {}
     for low in (0.95, 0.96, 0.97, 0.98, 0.99):

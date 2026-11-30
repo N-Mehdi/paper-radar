@@ -60,3 +60,66 @@ The Kaggle script `kaggle/encode_scidocs` (one T4, float16) downloads the pinned
 encodes the documents (normalized title and abstract, 512 tokens) and the queries
 (normalized title with the bge instruction, 64 tokens), and writes float32 unit vectors,
 ids and manifests. SCIDOCS texts are not written to the output.
+
+Run of 2026-11-30: commit `d22e0f7`, Tesla T4, 25,657 documents in 83.7 s and 1,000 queries
+in 0.5 s, 123 s for the script, a Kaggle session of about 5 minutes. Before use, the output
+was checked against the local code and the pinned files: model and revision, sha256 of the
+text code, sources, file checksums, ids in the SCIDOCS file order, shapes, dtype and norms
+(within [0.9999999, 1.0000001]). No problem was found.
+
+## Retrieval
+
+Raw numbers: [scidocs_eval.json](scidocs_eval.json). The Qdrant collection `scidocs` has the
+same settings as `arxiv`: dense vectors with HNSW `m=16`, `ef_construct=100`, and BM25 sparse
+vectors with the `idf` modifier, here with `avg_len` 116.30 and IDF measured on SCIDOCS.
+Each query retrieves its top 100:
+
+- dense: HNSW, as in production; dense exact: a full scan, as a reference;
+- bm25: fastembed sparse query on the normalized title, without the instruction;
+- hybrid: RRF with `k = 60` over the top 100 of dense (HNSW) and of BM25.
+
+nDCG@10 and Recall@100 follow trec_eval (linear gain, log2 discount, score 0 not relevant).
+Every metric is given on the 1,000 queries and on the 846 leak-free queries, whose title
+matches none of the 2,874 arXiv ids of `splits/scidocs_leak/` (same title key, or ratio at
+least 0.95). The split is rebuilt from those ids and the corpus export only; on the 1,000
+queries it gives the same 154 leaked queries as the BM25 candidate search. The sha256 of the
+sorted leak-free ids is in the JSON report, so phase 7 can check that it uses the same split.
+
+| Mode | nDCG@10, all | nDCG@10, leak-free | Recall@100, all | Recall@100, leak-free |
+|---|---:|---:|---:|---:|
+| dense (HNSW) | 0.2173 | 0.2264 | 0.4953 | 0.5101 |
+| dense (exact) | 0.2174 | 0.2265 | 0.4951 | 0.5099 |
+| bm25 | 0.1572 | 0.1656 | 0.3621 | 0.3738 |
+| hybrid | 0.1971 | 0.2064 | 0.4690 | 0.4840 |
+
+The published MTEB score of `BAAI/bge-base-en-v1.5` on SCIDOCS (model card) is 0.21731 for
+nDCG@10 and 0.49563 for Recall@100. The dense run gives 0.21733 and 0.49528, so the text
+normalization, the query instruction and the float16 encoding reproduce it.
+
+Paired differences, 2,000 bootstrap resamples of the queries, 95% interval:
+
+| Difference | Subset | nDCG@10 | Recall@100 |
+|---|---|---:|---:|
+| bm25 - dense | all | -0.0601 [-0.0706, -0.0500] | -0.1332 [-0.1467, -0.1193] |
+| bm25 - dense | leak-free | -0.0608 [-0.0720, -0.0497] | -0.1363 [-0.1506, -0.1207] |
+| hybrid - dense | all | -0.0202 [-0.0280, -0.0130] | -0.0263 [-0.0342, -0.0182] |
+| hybrid - dense | leak-free | -0.0201 [-0.0283, -0.0115] | -0.0261 [-0.0350, -0.0175] |
+| hybrid - bm25 | all | +0.0399 [+0.0338, +0.0460] | +0.1069 [+0.0962, +0.1178] |
+| hybrid - bm25 | leak-free | +0.0407 [+0.0343, +0.0476] | +0.1102 [+0.0980, +0.1222] |
+| exact - HNSW | all | +0.0001 [-0.0000, +0.0003] | -0.0002 [-0.0012, +0.0008] |
+| exact - HNSW | leak-free | +0.0001 [-0.0000, +0.0004] | -0.0002 [-0.0014, +0.0010] |
+
+Findings:
+
+- Dense is the best mode on SCIDOCS. BM25 is far behind, and hybrid RRF is 0.020 nDCG@10
+  below dense, with an interval that excludes 0 on both subsets: equal-weight fusion with a
+  much weaker list costs quality here. This is a measure, not a tuning target: fusion
+  settings are not chosen on SCIDOCS.
+- HNSW loses nothing measurable against the exact scan on 25,657 points.
+- The 846 leak-free queries score about 0.009 nDCG@10 higher than the full set for every
+  mode, so the 154 leaked queries are slightly harder, not easier. The gap exists before any
+  fine-tuning, so phase 7 compares the base and fine-tuned models within each subset, not
+  across subsets.
+
+The runs (top 100 ids per query and mode) are written to `data/scidocs/runs/`, which is not
+versioned, for the paired comparisons of phase 7.

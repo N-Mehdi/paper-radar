@@ -111,8 +111,20 @@ def wait_until_green(client: Any, name: str, poll_seconds: float = 10.0) -> floa
         time.sleep(poll_seconds)
 
 
-def dense_query(client: Any, name: str, vector: list[float], limit: int) -> Any:
-    return client.query_points(name, query=vector, using=DENSE, limit=limit, with_payload=False)
+def dense_query(
+    client: Any, name: str, vector: list[float], limit: int, exact: bool = False
+) -> Any:
+    """HNSW search, or a full scan when exact is True."""
+    from qdrant_client import models
+
+    return client.query_points(
+        name,
+        query=vector,
+        using=DENSE,
+        limit=limit,
+        with_payload=False,
+        search_params=models.SearchParams(exact=exact),
+    )
 
 
 def bm25_request(option: str, text: str, sparse_model: Any = None) -> tuple[Any, str]:
