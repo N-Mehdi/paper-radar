@@ -146,3 +146,30 @@ def test_bm25_candidates_return_ids_and_titles(client):
     )
     assert candidates[0] == ("2611.00002", TEXTS["2611.00002"])
     assert len(candidates) <= 2
+
+
+def test_scidocs_build_and_retrieve(client):
+    from paper_radar.eval import scidocs_eval
+
+    name = PREFIX + "scidocs"
+    corpus = [
+        ("d1", "Graph neural networks", "Molecule property prediction."),
+        ("d2", "Quantum error correction", "Superconducting qubits."),
+        ("d3", "Retrieval augmented models", "A survey."),
+    ]
+    rows = []
+    for position in range(3):
+        rows.append(unit_vector(position))
+    vectors = np.array(rows)
+    info = scidocs_eval.build_collection(client, corpus, vectors.astype(np.float32), name)
+    assert info["points"] == 3
+    doc_of_point = {}
+    for doc_id, _, _ in corpus:
+        doc_of_point[store.point_id(doc_id)] = doc_id
+    queries = [("q1", "quantum error correction")]
+    query_vectors = np.array([unit_vector(2)], dtype=np.float32)
+    runs = scidocs_eval.retrieve(client, queries, query_vectors, info["model"], doc_of_point, name)
+    assert runs["dense"]["q1"][0] == "d3"
+    assert runs["dense_exact"]["q1"][0] == "d3"
+    assert runs["bm25"]["q1"][0] == "d2"
+    assert set(runs["hybrid"]["q1"][:2]) == {"d2", "d3"}
