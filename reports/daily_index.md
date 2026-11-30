@@ -23,11 +23,20 @@ Throughput on those 200 documents (226.8 tokens on average after truncation at 5
 | Direct, 65,536 tokens or 512 texts per batch (the GPU setting) | 1.36 |
 | Direct, 8,192 tokens or 64 texts | 1.72 |
 | Direct, 4,096 tokens or 32 texts | 1.67 |
-| Service, 8,192 tokens or 64 texts, 64 texts per request | 1.50 |
+| Service, 8,192 tokens or 64 texts, 64 texts per request, 3 runs | 2.00 to 2.06 |
 
-The service uses 8,192 tokens or 64 texts per batch. At 1.5 documents/s, a normal
-announcement day (about 2,300 papers, from the catch-up of 2026-11-28) takes about 26
-minutes, and 6,000 papers about 67 minutes. `index_qdrant` has a
+The service uses 8,192 tokens or 64 texts per batch. A first service measurement gave 1.50
+documents/s right after the images were rebuilt; three later runs gave 2.00, 2.06 and 2.00.
+
+Threads are not the cause of the gap with the 3 documents/s first estimated: inside the
+container, `os.cpu_count()` and the CPU affinity both give 12, there is no CPU quota
+(`cpu.max` is `max`), and torch uses 10 threads, as on the host (the i7-1365U has 10 cores,
+12 hardware threads). The 3 documents/s came from 400 old `math` papers of 139 tokens on
+average, which the service encodes at 2.66 documents/s; the seeded sample averages 226.8
+tokens. Throughput therefore depends on text length and on the load of the machine.
+
+At 2 documents/s, a normal announcement day (about 2,300 papers, from the catch-up of
+2026-11-28) takes about 19 minutes, and 6,000 papers about 50 minutes. `index_qdrant` has a
 3-hour timeout; `synced_until` moves after each load, so a longer backlog continues where
 the previous attempt stopped.
 
