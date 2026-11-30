@@ -253,3 +253,44 @@ def test_gather_reads_kaggle_shards(tmp_path):
     assert lookup == {"a": (0, 0), "b": (0, 1), "c": (1, 0)}
     gathered = measure_base.gather(tmp_path, ["c", "a", "b"], lookup)
     assert gathered[:, 0].tolist() == [10.0, 0.0, 1.0]
+
+
+def test_fixed_template_replaces_the_date_call_once():
+    template = '{%- set today = strftime_now("%d %B %Y") -%}{{ "Today Date: " ~ today }}'
+    fixed = query_gen.fixed_template("smollm3", template)
+    assert "strftime_now" not in fixed
+    assert f'"{query_gen.TEMPLATE_DATE}"' in fixed
+    with pytest.raises(ValueError, match="once"):
+        query_gen.fixed_template("smollm3", "{{ messages }}")
+    assert query_gen.fixed_template("granite", "{{ messages }}") == "{{ messages }}"
+    with pytest.raises(ValueError, match="no patch"):
+        query_gen.fixed_template("granite", template)
+
+
+class FakeTokenizer:
+    """Word-level stand-in: one id per word, a template that joins the messages."""
+
+    chat_template = '{{ strftime_now("%d %B %Y") }}'
+
+    def __call__(self, text, add_special_tokens=False):
+        return {"input_ids": text.split()}
+
+    def decode(self, ids):
+        return " ".join(ids)
+
+    def apply_chat_template(self, chat, tokenize, add_generation_prompt, **kwargs):
+        parts = []
+        for message in chat:
+            parts.append(message["role"] + ": " + message["content"])
+        return "\n".join(parts) + ("\nassistant:" if add_generation_prompt else "")
+
+
+def test_render_prompt_cuts_and_normalizes_the_abstract(monkeypatch):
+    monkeypatch.setattr(query_gen, "ABSTRACT_MAX_TOKENS", 3)
+    tokenizer = query_gen.prepare_tokenizer("smollm3", FakeTokenizer())
+    assert tokenizer.chat_template == f'{{{{ "{query_gen.TEMPLATE_DATE}" }}}}'
+    prompt = query_gen.render_prompt(
+        "granite", tokenizer, "One  $\\alpha$ two three four", "keywords"
+    )
+    assert "Abstract: One alpha two\n" in prompt
+    assert prompt.endswith("assistant:")
