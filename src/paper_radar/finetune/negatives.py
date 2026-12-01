@@ -4,14 +4,18 @@ For every pair of source 2 (version 2), the query is encoded as in training (nor
 with the bge instruction, 64 tokens) and searched exactly among the corpus vectors of
 phase 4 (base model, title and abstract), restricted to the training set of the final
 framing (paper_radar.finetune.splits.FINAL_LEAK_DIRS). The positive paper is removed from
-the top 100, then every candidate whose cosine exceeds RATIO times the cosine of the
-positive is set aside as a likely false negative. The 2 best ranked candidates left are the
-hard negatives. A query left with fewer than 2 gets papers drawn at random from the training
-set (seeded, never the positive); they are counted apart.
+the top 100, then every candidate whose cosine exceeds RATIO (0.90) times the cosine of the
+positive is set aside as a likely false negative. The 2 hard negatives are drawn at random
+(seeded) among the candidates left. A query left with fewer than 2 gets papers drawn at
+random from the whole training set (never the positive); they are counted apart.
+
+A first mining kept the 2 best ranked candidates under a ratio of 0.95; its examples showed
+too many likely false negatives, so it was replaced before any training (reports/finetune.md).
 
 Output rows (negatives.jsonl, in the order of the pairs file): arxiv_id, positive_score,
 negatives (arxiv_id, score, rank among the candidates, or rank null when drawn at random),
-discarded (candidates set aside) and above_positive (those ranked above the positive).
+eligible (candidates left after the filter), discarded (candidates set aside) and
+above_positive (those ranked above the positive).
 """
 
 from __future__ import annotations
@@ -23,7 +27,7 @@ from paper_radar.embedding_model import QUERY_INSTRUCTION
 from paper_radar.text.normalize import normalize_text
 
 TOP_CANDIDATES = 100
-RATIO = 0.95
+RATIO = 0.90
 NEGATIVES = 2
 SEED = 20261208
 QUERY_MAX_TOKENS = 64
@@ -35,16 +39,20 @@ FROZEN_SHA256 = None
 
 
 def choose(
-    candidates: list[tuple[str, float]], positive_id: str, positive_score: float
+    candidates: list[tuple[str, float]],
+    positive_id: str,
+    positive_score: float,
+    generator: random.Random,
 ) -> dict[str, Any]:
-    """Hard negatives among the ranked candidates (best first, positive possibly included)."""
+    """Hard negatives drawn among the ranked candidates (best first, positive possibly
+    included) that pass the filter, kept in rank order."""
     ranked = []
     for arxiv_id, score in candidates:
         if arxiv_id != positive_id:
             ranked.append((arxiv_id, score))
     ranked = ranked[:TOP_CANDIDATES]
     limit = RATIO * positive_score
-    chosen = []
+    eligible = []
     discarded = 0
     above = 0
     for rank, (arxiv_id, score) in enumerate(ranked, start=1):
@@ -53,11 +61,15 @@ def choose(
         if score > limit:
             discarded += 1
             continue
-        if len(chosen) < NEGATIVES:
-            chosen.append({"arxiv_id": arxiv_id, "score": round(score, 5), "rank": rank})
+        eligible.append({"arxiv_id": arxiv_id, "score": round(score, 5), "rank": rank})
+    picked = generator.sample(range(len(eligible)), min(NEGATIVES, len(eligible)))
+    chosen = []
+    for position in sorted(picked):
+        chosen.append(eligible[position])
     return {
         "positive_score": round(positive_score, 5),
         "negatives": chosen,
+        "eligible": len(eligible),
         "discarded": discarded,
         "above_positive": above,
     }
@@ -176,7 +188,7 @@ def mine(
     rows = []
     for index, pair in enumerate(pairs):
         row = {"arxiv_id": pair["arxiv_id"]}
-        row.update(choose(candidates[index], pair["arxiv_id"], scores[index]))
+        row.update(choose(candidates[index], pair["arxiv_id"], scores[index], generator))
         fill(row, training, generator)
         rows.append(row)
     return rows
@@ -184,6 +196,8 @@ def mine(
 
 def summarize(rows: list[dict[str, Any]], pair_ids: set[str]) -> dict[str, Any]:
     """Counts reported for the mining."""
+    from paper_radar.eval import metrics
+
     discarded = 0
     above = 0
     short: dict[str, int] = {}
@@ -191,21 +205,32 @@ def summarize(rows: list[dict[str, Any]], pair_ids: set[str]) -> dict[str, Any]:
         short[str(count)] = 0
     random_slots = 0
     pair_negatives = 0
+    ranks = []
+    ratios = []
+    eligible = []
     for row in rows:
         discarded += row["discarded"]
         above += row["above_positive"]
+        eligible.append(row["eligible"])
         hard = 0
         for negative in row["negatives"]:
             if negative["rank"] is None:
                 random_slots += 1
             else:
                 hard += 1
+                ranks.append(negative["rank"])
+                ratios.append(negative["score"] / row["positive_score"])
             pair_negatives += negative["arxiv_id"] in pair_ids
         if hard < NEGATIVES:
             short[str(hard)] += 1
     queries_short = 0
     for count in short.values():
         queries_short += count
+    spread = {}
+    for name, values in (("rank", ranks), ("ratio", ratios), ("eligible", eligible)):
+        spread[name] = {}
+        for label, fraction in (("p5", 0.05), ("median", 0.5), ("p95", 0.95)):
+            spread[name][label] = round(metrics.percentile(values, fraction), 4) if values else None
     return {
         "queries": len(rows),
         "candidates": len(rows) * TOP_CANDIDATES,
@@ -216,4 +241,7 @@ def summarize(rows: list[dict[str, Any]], pair_ids: set[str]) -> dict[str, Any]:
         "queries_by_hard_negatives": short,
         "random_negatives": random_slots,
         "negatives_that_are_training_positives": pair_negatives,
+        "hard_negative_rank": spread["rank"],
+        "hard_negative_ratio_to_positive": spread["ratio"],
+        "eligible_per_query": spread["eligible"],
     }
