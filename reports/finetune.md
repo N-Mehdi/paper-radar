@@ -490,3 +490,59 @@ Memory and time (per run, 2 T4 of 15,360 MiB):
 
 The gap between the torch peak and nvidia-smi is memory kept by the allocator cache. The
 evaluations take about half of each run.
+
+## Final model and final measure (7c)
+
+### Final model
+
+The plan was shortened after the pilots: no mixed pilot, no complementary generation and no
+final run. The final model is the retained checkpoint of the source 2 pilot (step 189),
+designated by the rules above: `best/model.safetensors` of the kernel
+`paper-radar-train-pilot-source2`, sha256
+`40ffd31f34e20c35ec0a98583df9bdd5b09c04859bc627759bf7327e50ae123b`. Loaded with the shared
+encoder (`paper_radar.embed.encoder`), it gives the vectors of Sentence Transformers within
+1.5e-8.
+
+Future direction, not run: a mix of both sources. The titles do better on C and on the
+Recall@100 of A, the generated queries on A2, so a run on both kinds of queries could keep
+both gains. With the levelling off after one pass, it would be a single pass over more pairs.
+
+### Adoption rule, set before the final measure
+
+This rule was fixed before the final measure was run, without any SCIDOCS or LitSearch
+result of the final model.
+
+With d the paired difference final model minus base (nDCG@10, 95% bootstrap interval over
+queries):
+
+- **Adoption for the index.** The project aims at real use, which LitSearch measures best,
+  so the final model replaces the base in the index if all three conditions hold: d is
+  positive on LitSearch (all 597 questions); the interval of d on SCIDOCS (1,000 queries)
+  is not entirely below 0; the interval of d on the 846 leak-free SCIDOCS queries is not
+  entirely below 0. Otherwise the base model stays. Validation is already settled: in the
+  pilot, the retained checkpoint is significantly better than the base on A and A2.
+- **Publication on the Hub.** Only if the model beats the base on SCIDOCS: the interval of d
+  on the 1,000 queries is entirely above 0 and d is positive on the 846 leak-free queries.
+  Publication also waits for an explicit approval.
+
+If the model is adopted, the corpus is encoded again and the Qdrant collection rebuilt;
+both are prepared, then launched only after approval.
+
+### Setup
+
+`kaggle/final_eval` (one T4) runs `paper_radar.eval.final_eval`. SCIDOCS (BEIR commits of
+phase 5) and LitSearch (commit `9573fb28`) are downloaded from the Hub and checked by
+sha256. Both models encode both benchmarks in the same session with the same code:
+documents are the normalized title and abstract at 512 tokens, queries the normalized text
+with the bge instruction at 64 tokens (5 LitSearch questions are longer and are cut). Each
+query keeps its top 100 by exact cosine; the output holds document ids only. The local
+analysis gives:
+
+- SCIDOCS: nDCG@10 and Recall@100 on the 1,000 queries and the 846 leak-free ones (same
+  leak-free list as phase 5, checked by sha256);
+- LitSearch: nDCG@10, Recall@5, Recall@20 and Recall@100 on the questions written by the
+  authors (246), by GPT-4 (351), and all 597. A question has one to five gold papers; recall
+  is the share of them found.
+
+Every difference is paired (final minus base) with the bootstrap of the pilots. Results go
+to [final_eval.json](final_eval.json).
