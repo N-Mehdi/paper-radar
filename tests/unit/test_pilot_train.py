@@ -161,3 +161,24 @@ def test_stopped_run_resumes_from_its_checkpoint(prepared):
     assert state["status"] == "complete"
     assert steps_of(history) == [0, 1, 2, 4, 5]
     assert checkpoints_of(out) == ["checkpoint-5"]
+
+
+def test_run_with_hard_negatives_and_without_c(prepared):
+    work = prepared / "work"
+    train = json.loads((work / "train.json").read_text(encoding="utf-8"))
+    documents = train["document"]
+    train["negative_1"] = documents[1:] + documents[:1]
+    train["negative_2"] = documents[2:] + documents[:2]
+    pilot.write_json(work / "train.json", train)
+    data = json.loads((work / "validation.json").read_text(encoding="utf-8"))
+    del data["sets"]["c"]
+    pilot.write_json(work / "validation.json", data)
+    out, state, history = run(prepared, "--evals-per-epoch", "1")
+    assert state["status"] == "complete"
+    assert state["settings"]["negatives_per_query"] == 2
+    assert steps_of(history) == [0, 5]
+    for entry in history:
+        assert "c" not in entry
+        assert entry["score"] == pilot.checkpoint_score(entry)
+    best_scores = json.loads((out / pilot_train.BEST_SCORES).read_text(encoding="utf-8"))
+    assert sorted(best_scores) == ["a", "a2", "step"]

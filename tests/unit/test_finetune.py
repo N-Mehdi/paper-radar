@@ -308,3 +308,23 @@ def test_copy_run_threshold_is_eight_words():
     abstract = "one two three four five six seven eight nine ten"
     assert not query_gen.shares_run("x one two three four five six seven y", abstract)
     assert query_gen.shares_run("x one two three four five six seven eight y", abstract)
+
+
+def test_final_training_set_takes_back_the_scidocs_papers(tmp_path):
+    ids = []
+    for number in range(1, 10):
+        ids.append(f"2601.{number:05d}")
+    rows = []
+    for arxiv_id in ids:
+        rows.append(row(arxiv_id))
+    corpus = tmp_path / "corpus.parquet"
+    export.write_corpus(iter([rows]), corpus)
+    write_split_root(tmp_path, dev_docs=("2601.00001",))
+    scidocs_leaks.write_ids(tmp_path / "scidocs_leak" / scidocs_leaks.EXACT_FILE, {"2601.00002"})
+    scidocs_leaks.write_ids(tmp_path / "litsearch_leak" / scidocs_leaks.EXACT_FILE, {"2601.00007"})
+    assert splits.training_ids(corpus, tmp_path) == ["2601.00008", "2601.00009"]
+    assert splits.training_ids(corpus, tmp_path, splits.FINAL_LEAK_DIRS) == [
+        "2601.00002",
+        "2601.00008",
+        "2601.00009",
+    ]

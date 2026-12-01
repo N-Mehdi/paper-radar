@@ -170,3 +170,81 @@ def test_prepare_writes_the_worker_inputs_and_refuses_reserved_papers(tmp_path):
     generation.write_jsonl(pairs_path, [{"arxiv_id": "p1", "query": "pool paper"}])
     with pytest.raises(ValueError, match="in a validation set"):
         pilot.prepare(corpus, pairs_path, a2_path, root, work)
+
+
+def test_final_columns_use_title_and_abstract_for_every_document():
+    papers = {
+        "t1": {"title": "Graph  Coloring", "abstract": "We bound it."},
+        "n1": {"title": "Spin", "abstract": "Glass."},
+        "n2": {"title": "Laser", "abstract": "Light."},
+    }
+    pairs = [{"arxiv_id": "t1", "query": "coloring bounds"}]
+    rows = [{"arxiv_id": "t1", "negatives": [{"arxiv_id": "n1"}, {"arxiv_id": "n2"}]}]
+    columns = pilot.final_training_columns(pairs, papers, rows)
+    assert list(columns) == ["query", "document", "negative_1", "negative_2"]
+    assert columns["query"] == [QUERY_INSTRUCTION + "coloring bounds"]
+    assert columns["document"] == ["Graph Coloring We bound it."]
+    assert columns["negative_2"] == ["Laser Light."]
+    with pytest.raises(ValueError, match="do not match"):
+        pilot.final_training_columns(pairs, papers, [{"arxiv_id": "n1", "negatives": []}])
+
+
+def test_ordered_columns_put_negatives_last_in_order():
+    train = {"negative_2": ["c"], "document": ["b"], "negative_1": ["n"], "query": ["a"]}
+    assert list(pilot.ordered_columns(train)) == ["query", "document", "negative_1", "negative_2"]
+    with pytest.raises(ValueError, match="unexpected"):
+        pilot.ordered_columns({"query": [], "document": [], "negative_3": []})
+
+
+def write_final_root(root):
+    write_split_root(root)
+    dev_dir = root / "arxiv_dev"
+    dev_dir.mkdir(parents=True)
+    (dev_dir / "query_ids.txt").write_text("d1\n", encoding="utf-8")
+    (dev_dir / "document_ids.txt").write_text("d1\n", encoding="utf-8")
+    for name, leaked in (("scidocs_leak", "s1"), ("litsearch_leak", "l1")):
+        directory = root / name
+        directory.mkdir(parents=True)
+        (directory / "arxiv_ids_exact.txt").write_text(leaked + "\n", encoding="utf-8")
+        (directory / "arxiv_ids_fuzzy.txt").write_text("", encoding="utf-8")
+
+
+def test_prepare_final_allows_scidocs_papers_and_refuses_reserved_negatives(tmp_path):
+    root = tmp_path / "splits"
+    write_final_root(root)
+    corpus = tmp_path / "corpus.parquet"
+    write_corpus(corpus, ["a1", "q1", "r1", "p1", "p2", "t1", "t2", "s1", "l1", "d1", "n1"])
+    pairs_path = tmp_path / "pairs.jsonl"
+    generation.write_jsonl(
+        pairs_path,
+        [{"arxiv_id": "t1", "query": "first"}, {"arxiv_id": "t2", "query": "second"}],
+    )
+    a2_path = tmp_path / "a2.jsonl"
+    generation.write_jsonl(a2_path, [{"arxiv_id": "p2", "query": "kw", "kept": True}])
+    negatives_path = tmp_path / "negatives.jsonl"
+    rows = [
+        {"arxiv_id": "t1", "negatives": [{"arxiv_id": "s1"}, {"arxiv_id": "n1"}]},
+        {"arxiv_id": "t2", "negatives": [{"arxiv_id": "t1"}, {"arxiv_id": "n1"}]},
+    ]
+    generation.write_jsonl(negatives_path, rows)
+    work = tmp_path / "work"
+    counts = pilot.prepare_final(corpus, pairs_path, a2_path, negatives_path, root, work)
+    assert counts == {
+        "pairs": 2,
+        "negatives_per_query": 2,
+        "documents": 3,
+        "a_queries": 1,
+        "a2_queries": 1,
+        "a2_dropped": 0,
+    }
+    train = json.loads((work / "train.json").read_text(encoding="utf-8"))
+    assert train["document"][0].startswith("Title t1 First sentence of t1")
+    assert train["negative_1"][0].startswith("Title s1")
+    data = json.loads((work / "validation.json").read_text(encoding="utf-8"))
+    assert list(data["sets"]) == ["a", "a2"]
+    assert data["doc_ids"] == ["p1", "p2", "a1"]
+    for reserved in ("l1", "d1", "p1"):
+        rows[0]["negatives"][0]["arxiv_id"] = reserved
+        generation.write_jsonl(negatives_path, rows)
+        with pytest.raises(ValueError, match="is reserved"):
+            pilot.prepare_final(corpus, pairs_path, a2_path, negatives_path, root, work)
