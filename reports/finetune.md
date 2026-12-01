@@ -738,6 +738,89 @@ the candidates left in the top 100, so that they spread over the ranks instead o
 at the limit. The complement drawn from the whole training set stays for the queries left
 without candidates.
 
+### Second mining
+
+Kernel `paper-radar-mine-negatives`, version 2 (commit `1fbba82`, 2 T4): 317 s of wall time,
+of which 90 s to load the corpus vectors and 213 s to mine; 4.9 GB of GPU memory at most
+per GPU. Output `negatives.jsonl` (96,821 rows), sha256
+`893b24f4ec97d7cc5fb92e4418cf9be5c24d9c88d59017ea8832de5be7141441`, frozen in
+`negatives.FROZEN_SHA256`. The same checks pass after download: every row follows its pair,
+has 2 distinct negatives other than the positive, none of them reserved, and no hard
+negative above 0.90 times the positive.
+
+| Count | First mining (0.95, best ranked) | Second mining (0.90, drawn) |
+|---|---:|---:|
+| Candidates (top 100 of each query, positive removed) | 9,682,100 | 9,682,100 |
+| Set aside by the rule | 936,843 (9.7%) | 3,587,462 (37.1%) |
+| of which ranked above the positive | 68,275 | 68,275 |
+| of which below the positive, within the margin | 868,568 | 3,519,187 |
+| Queries short of 2 hard negatives | 2,846 (2.9%) | 22,855 (23.6%) |
+| with none | 2,796 | 22,725 |
+| with one | 50 | 130 |
+| Negatives drawn from the whole training set | 5,642 (2.9%) | 45,580 (23.5%) |
+| Negatives that are the positive of another pair | 6,605 | 6,582 |
+| Negatives from the SCIDOCS leak list | 195 | 202 |
+| Hard negative rank, median (5% to 95%) | 2 (1 to 43) | 62 (12 to 98) |
+| Ratio to the positive, median (5% to 95%) | 0.936 (0.862 to 0.950) | 0.866 (0.792 to 0.898) |
+| Hard negative cosine, median | 0.756 | 0.711 |
+| Candidates left per query, median (5% to 95%) | | 85 (0 to 100) |
+
+The hard negatives now spread over the ranks and stay clear of the limit. The cost is the
+complement: almost a quarter of the queries keep no candidate under 0.90 times their
+positive and get 2 papers drawn from the whole training set, which are easy negatives.
+These queries are more often keyword queries (14,909 of 51,324, 29.0%) than questions
+(7,946 of 45,497, 17.5%), and their positive is less close to the query (median cosine
+0.781 against 0.827): when the positive itself scores low, the whole top 100 sits within
+10% of it.
+
+Ten pairs drawn with the same seed (20261209), so the same pairs as for the first mining:
+
+- **keywords** (pair 36105, 1 set aside): nonassociative geometry complex networks hyperbolic space Internet connectance
+  - positive (0.808): Complex Networks in the Framework of Nonassociative Geometry
+  - rank 39 (0.681): Nearest-neighbour directed random hyperbolic graphs
+  - rank 70 (0.673): Nonassociativity of the Norton Algebras of some distance regular graphs
+- **keywords** (pair 37714, 0 set aside): nested dynamic programming reservoir optimization reinforcement learning multi-objective
+  - positive (0.874): Nested algorithms for optimal reservoir operation and their embedding in a decision support platform
+  - rank 29 (0.739): Intrinsically Motivated Hierarchical Policy Learning in Multi-objective Markov Decision Processes
+  - rank 70 (0.727): Dynamic Programming-based Approximate Optimal Control for Model-Based Reinforcement Learning
+- **question** (pair 43409, 0 set aside): How does the contactless magnetic phase shifter generate arbitrary phase shifts in superconducting qubits?
+  - positive (0.887): Magnetic phase shifter for superconducting qubit
+  - rank 74 (0.720): Superconducting qubit based on altermagnets
+  - rank 92 (0.717): Controllable 0-pi Josephson junctions containing a ferromagnetic spin valve
+- **keywords** (pair 49093, 2 set aside): lattice simulations q bar q potential energies
+  - positive (0.850): $q\bar{q}$-potential: a numerical study
+  - rank 64 (0.710): A Fresh Look at the Chemical Potential on the Lattice
+  - rank 82 (0.708): Exploring possibly existing $q q \bar b \bar b$ tetraquark states with $q q = ud, ss, cc$
+- **question** (pair 54819, 2 set aside): How does conformal prediction improve uncertainty assessment in dynamical systems compared to Monte Carlo Dropout and Ensemble methods?
+  - positive (0.881): Conformal Prediction on Quantifying Uncertainty of Dynamic Systems
+  - rank 30 (0.753): Conformal Prediction Sets Improve Human Decision Making
+  - rank 55 (0.743): Conformal Prediction in Dynamic Biological Systems
+- **keywords** (pair 71104, 100 set aside): finite dimensional Lie algebras cohomology semisimple nilpotent algebras
+  - positive (0.801): A converse to the Whitehead Theorem
+  - drawn from the training set: Some integrable models in quantized spaces
+  - drawn from the training set: The half-quantum group U^>=0
+- **question** (pair 80397, 28 set aside): How does the two-field hybrid inflation model generate measurable non-gaussianity in curvature perturbations?
+  - positive (0.866): Curvature perturbation from symmetry breaking the end of inflation
+  - rank 35 (0.777): Primordial Non-Gaussianity in Multi-Scalar Inflation
+  - rank 83 (0.762): Non-Gaussianity beyond slow roll in multi-field inflation
+- **keywords** (pair 83058, 1 set aside): machine learning vertical burrowing robot control
+  - positive (0.847): Machine Learning-Driven Burrowing with a Snake-Like Robot
+  - rank 6 (0.742): Learned and Controlled Autonomous Robotic Exploration in an Extreme, Unknown Environment
+  - rank 100 (0.702): Agile and Versatile Robot Locomotion via Kernel-based Residual Learning
+- **question** (pair 83656, 1 set aside): How do directed, labeled graphs with quantitative concentration changes help analyze system reconfiguration and multistability in biological subsystems like cardiac myocytes and adrenergic receptors?
+  - positive (0.813): Dynamic re-wiring of protein interaction: The case of transactivation
+  - rank 4 (0.726): Dynamical complexity measure to distinguish organized from disorganized dynamics
+  - rank 38 (0.710): Relative Stability of Network States in Boolean Network Models of Gene Regulation in Development
+- **keywords** (pair 92273, 100 set aside): ReCom method cut edges compactness
+  - positive (0.727): Compactness statistics for spanning tree recombination
+  - drawn from the training set: Text Classification based on Word Subspace with Term-Frequency
+  - drawn from the training set: Zero forcing propagation time intervals and graphs with fixed propagation time
+
+Read one by one, most negatives are on the subject of the query without answering it. Two
+remain debatable: "Conformal Prediction in Dynamic Biological Systems" for pair 54819, and
+the two multi-field non-Gaussianity papers of pair 80397, whose query asks about two-field
+inflation. Pairs 71104 and 92273 have no candidate left and get two unrelated papers.
+
 ### Rule, written before the run
 
 With d the paired difference new model minus current model (step 189 of source 2), nDCG@10,

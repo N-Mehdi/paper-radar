@@ -34,8 +34,8 @@ QUERY_MAX_TOKENS = 64
 BLOCK = 256
 OUTPUT_FILE = "negatives.jsonl"
 MANIFEST_FILE = "manifest.json"
-# Frozen output of the mining kernel; set once the output has been checked.
-FROZEN_SHA256 = None
+# Frozen output of the mining kernel (paper-radar-mine-negatives, version 2).
+FROZEN_SHA256 = "893b24f4ec97d7cc5fb92e4418cf9be5c24d9c88d59017ea8832de5be7141441"
 
 
 def choose(
