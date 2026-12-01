@@ -1,7 +1,7 @@
 # Fine-tuning (phase 7)
 
-Phase 7 compares two sources of training pairs at equal volume (100,000 each, on the same
-papers): the title as query, and a short query written by an open instruction LLM from the
+Phase 7 compares two sources of training pairs at equal volume (100,000 planned, 96,821
+each after the filter of version 2, on the same papers): the title as query, and a short query written by an open instruction LLM from the
 abstract. More synthetic pairs are generated only if source 2 wins. The choice is made on
 validation sets A and A2, with C reported. SCIDOCS and LitSearch are measured only at the
 end, on the retained model. This part (7a) covers the splits, the validation sets and the
@@ -199,3 +199,211 @@ Frozen outputs, with their sha256 in this report once the run is done:
 
 The vLLM outputs can differ slightly between runs, so these files, not a new run, define the
 pilot data.
+
+### Trial on one chunk
+
+Kernel `kaggle/gen_pairs_trial` (commit `1c5bad6`, 2026-11-30, 20 minutes): one chunk of
+5,000 papers and no A2, with the code of the full run. 4,104 pairs kept (82.1%: 84.9% of
+the questions, 79.4% of the keyword queries). Peak memory used on a T4 (15,360 MiB): 12,925
+MiB for vLLM (one job, so one GPU), 6,503 and 5,065 MiB for the top-20 filter, which only
+loads once the vLLM processes have exited. The full run reused this chunk: its file is
+identical byte for byte.
+
+### Full run
+
+Kernel `kaggle/gen_pairs` (commit `1c5bad6`), 2026-11-30 and 12-01, 3 hours 14 minutes,
+status complete. Chunks 1 to 25 were generated in one round (chunk 0 came from the trial),
+then the filter kept enough pairs: 26 chunks, 130,000 papers.
+
+| Training queries (Granite) | Questions | Keyword queries | All |
+|---|---:|---:|---:|
+| Generated | 65,014 | 64,986 | 130,000 |
+| Pass the shape checks | 57,111 (87.8%) | 55,390 (85.2%) | 112,501 (86.5%) |
+| Kept (shape checks and top 20) | 55,300 (85.1%) | 51,324 (79.0%) | 106,624 (82.0%) |
+| In the 100,000 pairs | 51,853 (51.9%) | 48,147 (48.1%) | 100,000 |
+
+- **Rejections** (a query can fail several checks). Questions: 6,481 long copied phrases,
+  855 forbidden phrases, 725 copied titles, 180 lengths, 70 missing question marks, then
+  1,811 outside the top 20. Keyword queries: 8,929 lengths, 692 copied titles, 67 long
+  copied phrases, then 4,066 outside the top 20.
+- **Selection.** The 100,000 pairs are the first kept ones in chunk order; they end at row
+  121,885 of `generated.jsonl`, and the 6,624 kept pairs after it are not used.
+- **A2 (SmolLM3, shape checks only).** 2,500 queries written, 2,200 kept: 1,046 questions
+  of 1,250 (83.7%) and 1,154 keyword queries of 1,250 (92.3%). Reasons among the 300
+  dropped ones: 189 long copied phrases, 99 lengths, 17 copied titles, 4 missing question
+  marks, 3 forbidden phrases.
+- **GPU memory** (peak used per T4, of 15,360 MiB): 12,995 and 12,997 MiB for vLLM with
+  Granite, 13,317 and 13,315 MiB for vLLM with SmolLM3, 6,519 and 5,065 MiB for the top-20
+  filter (4,926 and 4,914 MiB allocated by torch). vLLM and the filter never shared a GPU.
+- **Time by stage.** Setup 109 s, prompts 294 s, vLLM Granite 10,558 s (773 s per chunk of
+  5,000 papers on one T4, 6.5 papers per second and per GPU), top-20 filter 325 s, A2
+  351 s, outputs 4 s.
+
+Checks on the downloaded output: sha256 and row counts match the manifest;
+`generated.jsonl` is the concatenation of the checked chunks, in the seeded order of the
+training papers; `pairs_source2.jsonl` is the first 100,000 kept rows and
+`pairs_source1.jsonl` the same papers with their title; the shape checks run again on the
+raw outputs give the same result for every training and A2 query; no reserved paper is in
+training; the A2 papers and formats are those of the seeded draw over the pool. 8 keyword
+queries reuse an invented example of the prompt, all 8 removed by the top-20 filter.
+
+Two observations on the kept questions: 67.3% start with "How" (45.9% with "How does"),
+and 12.6% contain "the proposed", as in "How does the proposed method improve ...", a
+reference to the paper that the list of forbidden phrases does not catch (version 2 below
+removes them). Keyword queries have 6 words at the median.
+
+| Frozen output | Rows | sha256 |
+|---|---:|---|
+| `generated.jsonl` | 130,000 | `a5b83355f2d4f1e7e6ed13428e1e2cb3b434d1b74e8f664e4a255dd9dd7081be` |
+| `pairs_source2.jsonl` | 100,000 | `84ba2737210f8a735ffba1a8a3692238ba1991376ebd83c2f28f0fcf9d7564a5` |
+| `pairs_source1.jsonl` | 100,000 | `c06e643c958677b1779844d291287b2d5b21f8d7e57a75253cf258819ab5bdd6` |
+| `a2.jsonl` | 2,500 | `f75abc3046948807f2f9f43cc5fe723be9f09727fdfca78169333683573deffa` |
+
+### Version 2 of the pairs: queries that refer to the paper
+
+A query such as "How does the proposed method improve ..." or "What does the study find
+..." presumes that the reader already holds the paper; nobody searches like that, and such a
+query teaches the model to match a phrase that real queries do not contain. Version 2
+(`paper_radar.finetune.pairs_v2`) removes them from the kept rows of `generated.jsonl`. The
+patterns were chosen by reading the kept queries, not from any score; they are matched on
+the query, ignoring case.
+
+| Motive (pattern) | Kept queries touched |
+|---|---:|
+| "the proposed" | 6,979 |
+| "the paper", "the article" | 1,076 |
+| "the new", "the novel" ("How does the new algorithm ...") | 766 |
+| "the study", except "the study of" | 423 |
+| "the presented", "the introduced", "the described", "the developed", "the studied", "the given" and 12 other participles | 323 |
+| "the researchers", "the author(s)" | 203 |
+| "this survey", "this dissertation" and other document nouns | 21 |
+| "the research", except "the research community" | 10 |
+| "these results", "these findings" | 7 |
+| "in this model", "in this framework", "in this scenario" | 5 |
+| "the present" or "the current" followed by a document noun | 2 |
+| Kept queries removed (one query can match several motives) | 9,803 |
+
+- **Not removed, after reading:** "the present" alone (only "the present day" and "the
+  present epoch"), "the study of" and "the research community" (an activity, not the
+  paper), "our" and "we" ("our understanding", "how can we ..."), passive forms ("What new
+  rule is proposed for ..."), and "the model" or "the method" (mostly generic). "this
+  work", "this paper", "this study" and "the authors" were already removed by the shape
+  checks.
+- **All 9,803 are questions**, 17.7% of the kept questions; no keyword query matches.
+- **Pairs.** 96,821 rows stay kept, fewer than 100,000, so version 2 takes all of them:
+  **96,821 pairs**, 45,497 questions (47.0%) and 51,324 keyword queries (53.0%). Source 1
+  is rebuilt on the same papers with their title. 6,015 papers are not in version 1 (they
+  replace the removed ones) and the pairs now run to row 129,998 of `generated.jsonl`.
+- **A2 is unchanged.** 205 of its 2,200 kept queries match a motive (141 "the proposed").
+- **Kaggle.** The folder is the private dataset `paper-radar-pairs-v2` (version 1), the
+  only source of pairs for the training kernels.
+
+| Frozen output, version 2 | Rows | sha256 |
+|---|---:|---|
+| `generated_v2.jsonl` | 130,000 | `95706fd0fa934441318cade53be99c003d87920bdb6861e1f92bd039df3f9aa9` |
+| `pairs_source2_v2.jsonl` | 96,821 | `6be19ff2ae69d601072e3d6b22cc05b1667e6fc2c98900bd402b0f3e63097936` |
+| `pairs_source1_v2.jsonl` | 96,821 | `64c709545552421fecd68b9c5f69106d27f784ece02d4b3c576c3ea615ed0550` |
+| `a2.jsonl` (unchanged) | 2,500 | `f75abc3046948807f2f9f43cc5fe723be9f09727fdfca78169333683573deffa` |
+
+### Examples
+
+50 pairs of `pairs_source2_v2.jsonl`, 25 per format, drawn with
+`random.Random(20261207).sample` over the pairs of each format in file order, then sorted
+by arXiv id. The title is the query of source 1 for the same paper.
+
+| Format | arXiv id | Category | Title | Generated query |
+|---|---|---|---|---|
+| question | `1004.1803` | math.AG | Monoidal transforms and invariants of singularities in positive characteristic | How can singularities in positive characteristic be resolved combinatorially for hypersurfaces in the strong monomial case? |
+| question | `1105.2586` | astro-ph.SR | High-sensitivity search for clumps in the Vega Kuiper-belt. New PdBI 1.3mm observations | Does Vega have a smooth, circularly symmetric dust distribution without requiring planets to explain observed dust? |
+| question | `1108.1817` | cond-mat.str-el | Two-Impurity Kondo Model: Spin-Orbit Interactions and Entanglement | How do Dresselhaus and Rashba spin-orbit interactions affect the spin-rotational invariance of the RKKY interaction in a two-impurity Kondo model? |
+| question | `1211.6041` | hep-th | On Holographic Thermalization and Dethermalization of Quark-Gluon Plasma | How does the AdS-Vaidya model estimate the ratio of thermalization time to freeze-out time in quark-gluon plasma? |
+| question | `1412.8368` | gr-qc | Matters of Gravity, The Newsletter of the Topical Group on Gravitation of the American Physical Society, Volume 44, December 2014 | What are the key topics covered in the GR Centennial Speakers Bureau program at the APS meeting in Baltimore? |
+| question | `1508.01682` | astro-ph.GA | Quasi integral of motion for axisymmetric potentials | How does the Staeckel approximation estimate the third integral of motion for disc star orbits in axisymmetric potentials? |
+| question | `1710.01271` | math.AP | Mass and Extremals Associated with the Hardy-Schr\"odinger Operator on Hyperbolic Space | What conditions determine the existence of positive solutions for the Hardy-Schrödinger equation in hyperbolic spaces? |
+| question | `2007.15291` | math.CA | Stokes matrices of a reducible equation with two irregular singularities of Poincar\'{e} rank 1 via monodromy matrices of a reducible Heun type equation | How does the perturbation of a second order reducible equation with irregular singularities into Fuchsian singularities relate to the realization of Stokes matrices as limits of monodromy matrices? |
+| question | `2010.06013` | math.NT | Arithmetic progressions of Carmichael numbers in a reduced residue class | Can the Prime k-tuple Conjecture be used to demonstrate the existence of long arithmetic progressions of Carmichael numbers in specific residue classes? |
+| question | `2011.13506` | q-bio.NC | Small variation in dynamic functional connectivity in cerebellar networks | What is the relationship between structural connectivity and dynamic functional connectivity variability in cerebellar networks? |
+| question | `2111.12999` | cond-mat.mtrl-sci | Capillary flow of a suspension in the presence of discontinuous shear thickening | How does the modified Wyart-Cates theory account for the high-stress behavior observed in capillary DST suspensions? |
+| question | `2201.07044` | gr-qc | Adiabatic equatorial inspirals of a spinning body into a Kerr black hole | How does the spin of the secondary body affect the gravitational wave phase in EMRIs? |
+| question | `2304.06759` | hep-ph | Suppression of proton decay in quantum gravity | How does quantum gravity affect the scaling dimension of four-fermion interactions and the proton lifetime? |
+| question | `2411.13534` | cs.CL | Predictive Insights into LGBTQ+ Minority Stress: A Transductive Exploration of Social Media Discourse | How does the hybrid GNN-BERT model improve minority stress detection in LGBTQ+ social media posts? |
+| question | `2502.18165` | math.PR | Connectivity for square percolation and coarse cubical rigidity in random right-angled Coxeter groups | What is the connectivity threshold for square percolation on random right-angled Coxeter groups? |
+| question | `2504.14983` | physics.bio-ph | The Effect of Hydration and Dynamics on the Mass Density of Single Proteins | How do hydration effects influence the measured density of proteins? |
+| question | `2507.16583` | cs.SI | SASH: Decoding Community Structure in Graphs | How does the SASH algorithm estimate communities in a graph using an encoding of community structure? |
+| question | `2512.03538` | cs.RO | AdaPower: Specializing World Foundation Models for Predictive Manipulation | How does the AdaPower framework improve robotic control task success rates without retraining policies? |
+| question | `2601.00001` | cs.HC | Augmented Reality Indoor Wayfinding in Hospital Environments An Empirical Study on Navigation Efficiency, User Experience, and Cognitive Load | Does an AR-based navigation system improve navigation efficiency and reduce anxiety compared to traditional paper maps in hospitals? |
+| question | `2608.28937` | eess.IV | Multimodal Deep Learning for Uncertainty-Aware Radiation Pneumonitis Risk Prediction | How does the Multimodal Bayesian Diffusion Transformer (MM-DiT) improve radiation pneumonitis risk prediction and uncertainty quantification? |
+| question | `cond-mat/0104466` | cond-mat.dis-nn | Single parameter scaling in 1-D Anderson localization. Exact analytical solution | What conditions determine the validity of single parameter scaling in the one-dimensional Anderson model with Cauchy-distributed random site energies? |
+| question | `cond-mat/9912262` | cond-mat.soft | Persistent Current in Normal Metals | How does decoherence contribute to the generation of persistent current in metallic rings at low temperatures? |
+| question | `hep-lat/9307011` | hep-lat | Fermionic Field Theory and Gauge Interactions on Random Lattices | Do gauge interactions affect the suppression of doublers in random-lattice fermions? |
+| question | `math/0505536` | math.PR | Concentration inequalities on product spaces with applications to Markov processes | What conditions enable Gaussian concentration, transportation, and logarithmic Sobolev inequalities for weakly dependent stochastic processes? |
+| question | `quant-ph/0109003` | quant-ph | Aspects of mutually unbiased bases in odd prime power dimensions | How does the rephrasing of the Wootters-Fields construction using character vectors of a cyclic group facilitate the explicit construction of mutually unbiased bases for dimensions N=p^r? |
+| keywords | `0909.2347` | math.RT | The sl(n)-WZNW Fusion Ring: a combinatorial construction and a realisation as quotient of quantum cohomology | sl(n) WZNW fusion ring quantum cohomology Grassmannian |
+| keywords | `1309.0186` | cs.NI | A Solution to the Network Challenges of Data Recovery in Erasure-coded Distributed Storage Systems: A Study on the Facebook Warehouse Cluster | erasure codes network usage recovery optimization |
+| keywords | `1803.10474` | cs.CV | Objects Localisation from Motion with Constraints | 3D object position quadrics constraints linear system |
+| keywords | `1805.08216` | cond-mat.str-el | Spin-orbit-driven electron pairing in two dimensions | spin-orbit interaction two-electron bound states Coulomb repulsion |
+| keywords | `1807.04253` | math.AG | The localization theorem for framed motivic spaces | Morel Voevodsky localization framed motivic spaces |
+| keywords | `2109.03566` | math.AP | Parabolic boundary-value problems and generalized Sobolev spaces | parabolic initial-boundary-value problems Sobolev spaces quadratic interpolation |
+| keywords | `2208.06869` | gr-qc | Generalized Ellis-Bronnikov graphene wormhole | Schrödinger equation graphene wormhole orbital angular momentum |
+| keywords | `2210.16261` | cs.SE | An RSE Group Model: Operational and Organizational Approaches From Princeton University's Central Research Software Engineering Group | RSE partnership model research software engineers |
+| keywords | `2307.05267` | cond-mat.stat-mech | Kibble-Zurek Mechanism for Nonequilibrium Generation of Magnetic Monopoles in Spin Ices | magnetic monopoles spin ice KZM dynamics |
+| keywords | `2311.18061` | cs.LG | TransNAS-TSAD: Harnessing Transformers for Multi-Objective Neural Architecture Search in Time Series Anomaly Detection | transformer neural architecture search anomaly detection time series |
+| keywords | `2409.02677` | math.RT | Sheaves of AV-modules on quasi-projective varieties | Lie algebra vector fields virtual jets sheaves modules |
+| keywords | `2504.07292` | cs.RO | Data-Enabled Neighboring Extremal: Case Study on Model-Free Trajectory Tracking for Robotic Arm | data-enabled predictive control computational cost robotic arm |
+| keywords | `2504.16103` | cs.CV | Shape Your Ground: Refining Road Surfaces Beyond Planar Representations | NURBS road surface reconstruction |
+| keywords | `2505.00656` | math.PR | The local coupling of noise technique and its application to lower error bounds for strong approximation of SDEs with irregular coefficients | local coupling noise L^p-error SDE approximation |
+| keywords | `2505.16657` | cond-mat.supr-con | Effect of spark plasma sintering on the superconducting properties of Sm-based oxypnictide | Sm1111 superconducting properties Spark Plasma Sintering |
+| keywords | `2506.11554` | math.CO | Numerical semigroups from rational matrices III: semigroups of matricial dimension two and a counterexample to the lonely element conjecture | numerical semigroups matricial dimension counterexample |
+| keywords | `2512.05953` | cs.RO | Correspondence-Oriented Imitation Learning: Flexible Visuomotor Control with 3D Conditioning | correspondence oriented imitation learning spatio temporal attention |
+| keywords | `2512.10954` | cs.CV | Group Diffusion: Enhancing Image Generation by Unlocking Cross-Sample Collaboration | Group diffusion collaborative inference |
+| keywords | `2607.28771` | cs.CV | Do Medical Foundation Models Generalize on the African Brain? | medical foundation models brain MRI generalization African cohorts |
+| keywords | `2610.06656` | eess.SP | Sample Dependence-Aware Blind Source Separation for Linear Causal Discovery | LiNGAM blind source separation causal discovery |
+| keywords | `astro-ph/0310176` | astro-ph | The Effect of Magnetic Field Tilt and Divergence on the Mass Flux and Flow Speed in a Line-Driven Stellar Wind | line-driven stellar wind magnetic field expansion speed enhancement |
+| keywords | `astro-ph/0610482` | astro-ph | Associations of water and methanol masers at milli-arcsec angular resolution in two high-mass young stellar objects | VLBI water methanol masers high-mass star formation |
+| keywords | `cond-mat/0504143` | cond-mat.stat-mech | Complexity and intelligence | algorithmic complexity logical depth machine learning intelligence propensity |
+| keywords | `physics/0407035` | physics.plasm-ph | Combinational processes in dense high-temperature plasmas | ion-ion pseudopotential refractive index nonideality parameter plasma |
+| keywords | `physics/0608299` | physics.soc-ph | Stochastic volatility of financial markets as the fluctuating rate of trading: an empirical study | CTRW stochastic variance stock price log-returns |
+
+## Pilot fine-tuning (7b)
+
+### Checkpoint rule, set before any training
+
+In each run, the retained checkpoint is the evaluation with the best mean of the nDCG@10 on
+A and on A2. The criterion is the same for both sources. The base model (step 0) is
+evaluated as a reference and is never retained; on a tie, the earliest step is kept. The
+choice between the two sources then follows the rule of the first section, on the retained
+checkpoint of each run.
+
+### Setup
+
+`kaggle/train_pilot_source1` and `kaggle/train_pilot_source2` load the same script,
+`kaggle/train_pilot`, with `paper_radar.finetune.pilot` and its worker `pilot_train`. The two
+runs differ only by the queries: the title (source 1) or the Granite query (source 2), on
+the same 96,821 papers in the order of `pairs_source2_v2.jsonl` (version 2 of the pairs),
+with the same seed (20261206), so every step holds the same papers in both runs.
+
+- **Pairs.** The query is normalized and carries the bge instruction. The positive is the
+  normalized abstract without the title, cut at 384 tokens (96.6% of abstracts are whole):
+  as for the arXiv dev set, a title query must not find its own words in the document.
+  Reservation: the index encodes the title and the abstract, so training and use do not
+  see exactly the same form of document. A, A2 and C use documents with the title, so
+  they measure this effect. To be reconsidered for the final run if source 2 wins.
+- **Loss.** `CachedMultipleNegativesRankingLoss` of Sentence Transformers 6.3.0 (InfoNCE
+  with in-batch negatives), temperature 0.02 (scale 50). 256 pairs per GPU, embeddings
+  gathered over the 2 GPUs: 512 pairs per step, 511 negatives per query. The gradient
+  cache works in mini-batches of 32 sequences.
+- **Optimization.** Full fine-tuning of `BAAI/bge-base-en-v1.5` (same revision as phase
+  4), AdamW, learning rate 2e-5 with linear decay after 38 warmup steps (10%), weight decay
+  0.01, fp16 mixed precision with a gradient scaler, 2 passes of 189 steps (378 in all; the
+  last 53 pairs of each pass are dropped, a different set each pass).
+- **Model.** Transformer, CLS pooling and L2 norm, built explicitly so that training and
+  the shared encoder compute the same vector; the unused BERT pooler is frozen.
+- **Evaluation.** Before training and twice per pass, at the middle and the end of each
+  pass (steps 0, 94, 189, 283 and 378), on A, A2 and C exactly as for the base model: 246,230 documents at 512 tokens,
+  queries at 64 tokens, exact cosine search, nDCG@10 and Recall@100. Each GPU encodes half
+  of the texts (fp16). Per-query scores of step 0 and of the retained step are kept for the
+  paired comparison of the two runs.
+- **Resume and outputs.** A trainer checkpoint is written after each evaluation; a stopped
+  run resumes from it with its own output attached. The frozen outputs of a run are the
+  retained model (`best/`), `history.json`, `base_scores.json`, `best_scores.json` and a
+  manifest with the sha256 of each file and of the input pairs.
