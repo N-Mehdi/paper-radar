@@ -546,3 +546,47 @@ analysis gives:
 
 Every difference is paired (final minus base) with the bootstrap of the pilots. Results go
 to [final_eval.json](final_eval.json).
+
+### Results
+
+The kernel ran once (commit `119d555`, Tesla T4, float16, 703 s of wall time, 1,410 MiB of
+GPU memory at most), and the checks of the analysis all pass: complete manifest, final
+model and pinned benchmark files by sha256, `runs.json` by sha256, leak-free SCIDOCS list
+identical to phase 5. The base model gives back the exact-search scores of phase 5 on
+SCIDOCS (nDCG@10 0.2174 against 0.21744, Recall@100 0.4951 against 0.49508). 648 SCIDOCS
+and 1,557 LitSearch documents are longer than 512 tokens and are cut, as in the index.
+
+Final model minus base, paired, 95% bootstrap interval:
+
+| Set | Queries | Metric | Base | Final | d |
+|---|---:|---|---:|---:|---|
+| SCIDOCS, all | 1,000 | nDCG@10 | 0.2174 | 0.2094 | -0.0080 [-0.0133, -0.0025] |
+| | | Recall@100 | 0.4951 | 0.4668 | -0.0283 [-0.0365, -0.0195] |
+| SCIDOCS, leak-free | 846 | nDCG@10 | 0.2265 | 0.2184 | -0.0082 [-0.0141, -0.0023] |
+| | | Recall@100 | 0.5099 | 0.4814 | -0.0284 [-0.0381, -0.0192] |
+| LitSearch, authors | 246 | nDCG@10 | 0.5161 | 0.5596 | +0.0435 [+0.0196, +0.0682] |
+| | | Recall@5 | 0.5976 | 0.6585 | +0.0610 [+0.0203, +0.1016] |
+| | | Recall@20 | 0.7276 | 0.7561 | +0.0285 [+0.0000, +0.0610] |
+| | | Recall@100 | 0.8374 | 0.8740 | +0.0366 [+0.0041, +0.0732] |
+| LitSearch, GPT-4 | 351 | nDCG@10 | 0.4087 | 0.4406 | +0.0319 [+0.0088, +0.0547] |
+| | | Recall@5 | 0.4711 | 0.4963 | +0.0252 [-0.0071, +0.0584] |
+| | | Recall@20 | 0.6271 | 0.6773 | +0.0502 [+0.0145, +0.0851] |
+| | | Recall@100 | 0.7582 | 0.8074 | +0.0491 [+0.0235, +0.0738] |
+| LitSearch, all | 597 | nDCG@10 | 0.4529 | 0.4896 | +0.0367 [+0.0200, +0.0539] |
+| | | Recall@5 | 0.5232 | 0.5632 | +0.0399 [+0.0159, +0.0645] |
+| | | Recall@20 | 0.6685 | 0.7098 | +0.0413 [+0.0176, +0.0659] |
+| | | Recall@100 | 0.7908 | 0.8348 | +0.0440 [+0.0232, +0.0655] |
+
+**Decision under the written rule: the final model is not adopted, the base model stays in
+the index.** The first condition holds (d = +0.0367 on LitSearch), but the interval of d on
+SCIDOCS is entirely below 0, on the 1,000 queries ([-0.0133, -0.0025]) and on the 846
+leak-free ones ([-0.0141, -0.0023]). The model does not beat the base on SCIDOCS, so it is
+not published on the Hub. No re-encoding or rebuild of the collection follows.
+
+The two benchmarks disagree. On LitSearch, natural-language questions closest to real use,
+the fine-tuned model gains on every subset, both for the authors' and for GPT-4's questions.
+On SCIDOCS, where the query is the title of a citing paper and the relevant documents are
+the papers it cites, it loses, more in Recall@100 (-0.028) than in nDCG@10 (-0.008). The
+training queries are questions and keywords about one abstract, closer to LitSearch than to
+a title looking for related work. Validation C, where a title also looks for related papers
+(by the same authors), already showed source 2 below source 1 and close to the base.

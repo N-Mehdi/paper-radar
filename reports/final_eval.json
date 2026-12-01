@@ -1,0 +1,277 @@
+{
+  "final_model": {
+    "source": "source2",
+    "step": 189,
+    "model_sha256": "40ffd31f34e20c35ec0a98583df9bdd5b09c04859bc627759bf7327e50ae123b"
+  },
+  "base_model": {
+    "model": "BAAI/bge-base-en-v1.5",
+    "revision": "a5beb1e3e68b9ab74eb54cfd186867f64f240e1a"
+  },
+  "sources": {
+    "scidocs": {
+      "corpus": {
+        "repo": "BeIR/scidocs",
+        "revision": "acebceec772628c6679d76d6cff30ad517d17f4e",
+        "file": "corpus/corpus-00000-of-00001.parquet",
+        "sha256": "e1855cbf47a19e4ff1fc870674c3c441bc5a32a76ecc151851d4452a9aa43a28"
+      },
+      "queries": {
+        "repo": "BeIR/scidocs",
+        "revision": "acebceec772628c6679d76d6cff30ad517d17f4e",
+        "file": "queries/queries-00000-of-00001.parquet",
+        "sha256": "f9ad7adff7d396e652789de371f69b5a3adfa8f39e1f37fff728c231e7db3202"
+      },
+      "qrels": {
+        "repo": "BeIR/scidocs-qrels",
+        "revision": "735ea1048e37b1ebce14c6dc3d33a5edaf66d3dc",
+        "file": "test.tsv",
+        "sha256": "dcd3d7f77417294bb6f338537f3c28d8a5ea72b30fe6633f407fa85528767e35"
+      }
+    },
+    "litsearch": {
+      "query": {
+        "repo": "princeton-nlp/LitSearch",
+        "revision": "9573fb284a1026c998df47024b888a163f0f0e25",
+        "file": "query/full-00000-of-00001.parquet",
+        "sha256": "38cdbe4a6b7a7f5776d08055bfbf6e4511000aa2a523866592b4bb273388b914"
+      },
+      "corpus_0": {
+        "repo": "princeton-nlp/LitSearch",
+        "revision": "9573fb284a1026c998df47024b888a163f0f0e25",
+        "file": "corpus_clean/full-00000-of-00006.parquet",
+        "sha256": "f0477a38be6f83a87ac76e76c5c6fa9dd590c7e388bd0c9cf3a602b909e52d86"
+      },
+      "corpus_1": {
+        "repo": "princeton-nlp/LitSearch",
+        "revision": "9573fb284a1026c998df47024b888a163f0f0e25",
+        "file": "corpus_clean/full-00001-of-00006.parquet",
+        "sha256": "a82e002f8423e4c150b2e07bc983bc25425baa90af4dd2b9877e54617ace5beb"
+      },
+      "corpus_2": {
+        "repo": "princeton-nlp/LitSearch",
+        "revision": "9573fb284a1026c998df47024b888a163f0f0e25",
+        "file": "corpus_clean/full-00002-of-00006.parquet",
+        "sha256": "30ee83c73f547e9dc841e74f9f88e3f132018599bd3c04c2e06ad69750a54cd0"
+      },
+      "corpus_3": {
+        "repo": "princeton-nlp/LitSearch",
+        "revision": "9573fb284a1026c998df47024b888a163f0f0e25",
+        "file": "corpus_clean/full-00003-of-00006.parquet",
+        "sha256": "bbc5b74d533e6d978a7621724864c24aa8a2e9c1ec7d1ace51f6c4ad7e62d9f6"
+      },
+      "corpus_4": {
+        "repo": "princeton-nlp/LitSearch",
+        "revision": "9573fb284a1026c998df47024b888a163f0f0e25",
+        "file": "corpus_clean/full-00004-of-00006.parquet",
+        "sha256": "c9c110a457efe2553f90ff1a4419c1f4a6a50a8b49bce47bf89ff01b7871d6ad"
+      },
+      "corpus_5": {
+        "repo": "princeton-nlp/LitSearch",
+        "revision": "9573fb284a1026c998df47024b888a163f0f0e25",
+        "file": "corpus_clean/full-00005-of-00006.parquet",
+        "sha256": "38d333622bd085d623c306c31a871b9d19c80230b28eeb9f0aaa555acc6e674a"
+      }
+    }
+  },
+  "counts": {
+    "scidocs": {
+      "documents": 25657,
+      "queries": 1000
+    },
+    "litsearch": {
+      "documents": 64183,
+      "queries": 597
+    }
+  },
+  "truncated": {
+    "scidocs": {
+      "documents": 648,
+      "queries": 1
+    },
+    "litsearch": {
+      "documents": 1557,
+      "queries": 5
+    }
+  },
+  "search": "exact cosine, top 100, float16 encoding",
+  "bootstrap": "paired, 2000 resamples of queries, seed 0, 95% percentile interval",
+  "runs_sha256": "40baeb02ee5bf378eb55ebfd1beee874492feb3b554a4177161dacd7c35cc797",
+  "leak_free_ids_sha256": "2b88cba7817d72f49cdec4a00aeae0832cd3106023f7270bbc7202c5d8fcd0f4",
+  "seconds": {
+    "base": {
+      "scidocs": 96.3,
+      "litsearch": 197.3
+    },
+    "final": {
+      "scidocs": 102.5,
+      "litsearch": 197.3
+    }
+  },
+  "wall_seconds": 702.8,
+  "results": {
+    "scidocs": {
+      "all": {
+        "queries": 1000,
+        "ndcg@10": {
+          "base": 0.21744,
+          "final": 0.20943,
+          "difference": {
+            "delta": -0.00801,
+            "ci_low": -0.01333,
+            "ci_high": -0.00249
+          }
+        },
+        "recall@100": {
+          "base": 0.49508,
+          "final": 0.46683,
+          "difference": {
+            "delta": -0.02825,
+            "ci_low": -0.03648,
+            "ci_high": -0.01947
+          }
+        }
+      },
+      "leak_free": {
+        "queries": 846,
+        "ndcg@10": {
+          "base": 0.22652,
+          "final": 0.21836,
+          "difference": {
+            "delta": -0.00816,
+            "ci_low": -0.01406,
+            "ci_high": -0.0023
+          }
+        },
+        "recall@100": {
+          "base": 0.50985,
+          "final": 0.48142,
+          "difference": {
+            "delta": -0.02843,
+            "ci_low": -0.0381,
+            "ci_high": -0.01923
+          }
+        }
+      }
+    },
+    "litsearch": {
+      "authors": {
+        "queries": 246,
+        "ndcg@10": {
+          "base": 0.51606,
+          "final": 0.55958,
+          "difference": {
+            "delta": 0.04352,
+            "ci_low": 0.01957,
+            "ci_high": 0.06815
+          }
+        },
+        "recall@5": {
+          "base": 0.59756,
+          "final": 0.65854,
+          "difference": {
+            "delta": 0.06098,
+            "ci_low": 0.02033,
+            "ci_high": 0.10163
+          }
+        },
+        "recall@20": {
+          "base": 0.72764,
+          "final": 0.7561,
+          "difference": {
+            "delta": 0.02846,
+            "ci_low": 0.0,
+            "ci_high": 0.06098
+          }
+        },
+        "recall@100": {
+          "base": 0.8374,
+          "final": 0.87398,
+          "difference": {
+            "delta": 0.03659,
+            "ci_low": 0.00407,
+            "ci_high": 0.07317
+          }
+        }
+      },
+      "gpt4": {
+        "queries": 351,
+        "ndcg@10": {
+          "base": 0.40869,
+          "final": 0.44061,
+          "difference": {
+            "delta": 0.03192,
+            "ci_low": 0.00881,
+            "ci_high": 0.05469
+          }
+        },
+        "recall@5": {
+          "base": 0.47113,
+          "final": 0.4963,
+          "difference": {
+            "delta": 0.02517,
+            "ci_low": -0.00712,
+            "ci_high": 0.0584
+          }
+        },
+        "recall@20": {
+          "base": 0.62707,
+          "final": 0.6773,
+          "difference": {
+            "delta": 0.05024,
+            "ci_low": 0.01453,
+            "ci_high": 0.08509
+          }
+        },
+        "recall@100": {
+          "base": 0.75821,
+          "final": 0.80736,
+          "difference": {
+            "delta": 0.04915,
+            "ci_low": 0.0235,
+            "ci_high": 0.07384
+          }
+        }
+      },
+      "all": {
+        "queries": 597,
+        "ndcg@10": {
+          "base": 0.45293,
+          "final": 0.48963,
+          "difference": {
+            "delta": 0.0367,
+            "ci_low": 0.01997,
+            "ci_high": 0.05387
+          }
+        },
+        "recall@5": {
+          "base": 0.52323,
+          "final": 0.56315,
+          "difference": {
+            "delta": 0.03992,
+            "ci_low": 0.01591,
+            "ci_high": 0.06449
+          }
+        },
+        "recall@20": {
+          "base": 0.66851,
+          "final": 0.70977,
+          "difference": {
+            "delta": 0.04126,
+            "ci_low": 0.01764,
+            "ci_high": 0.06588
+          }
+        },
+        "recall@100": {
+          "base": 0.79084,
+          "final": 0.83481,
+          "difference": {
+            "delta": 0.04397,
+            "ci_low": 0.02317,
+            "ci_high": 0.06547
+          }
+        }
+      }
+    }
+  }
+}
