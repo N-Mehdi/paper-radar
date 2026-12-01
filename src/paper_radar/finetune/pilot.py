@@ -11,6 +11,11 @@ Full fine-tuning of bge-base with CachedMultipleNegativesRankingLoss (in-batch n
 A2 and C are evaluated before training and twice per pass, with the documents of each set
 as in the base measurement (title and abstract, 512 tokens; queries 64 tokens). The retained
 checkpoint of a run is the one with the best mean of the nDCG@10 of A and A2.
+
+The last run (7d, prepare_final) keeps the pairs of source 2 and every setting, for one pass:
+the positive becomes the title and abstract (document_text, as in the index) and each query
+gets 2 hard negatives in the same form (paper_radar.finetune.negatives). It is evaluated on
+A2 and A only, before training and at the end of the pass.
 """
 
 from __future__ import annotations
@@ -51,6 +56,10 @@ EVAL_DOCUMENT_MAX_TOKENS = 512
 TOP_K = 100
 SETS = ("a", "a2", "c")
 SELECTION_SETS = ("a", "a2")
+FINAL_SOURCE = "source2"
+FINAL_EPOCHS = 1
+FINAL_EVALS_PER_EPOCH = 1
+FINAL_SETS = ("a", "a2")
 
 
 def query_text(text: str | None) -> str:
@@ -67,6 +76,43 @@ def training_pairs(
         queries.append(query_text(pair["query"]))
         documents.append(normalize_text(papers[pair["arxiv_id"]]["abstract"]))
     return {"query": queries, "document": documents}
+
+
+def final_training_columns(
+    pairs: list[dict[str, Any]],
+    papers: dict[str, dict[str, Any]],
+    negative_rows: list[dict[str, Any]],
+) -> dict[str, list[str]]:
+    """Columns of the last run: query, positive, then one column per hard negative; every
+    document is the normalized title and abstract."""
+    if len(pairs) != len(negative_rows):
+        raise ValueError("one row of negatives is needed per pair")
+    columns: dict[str, list[str]] = {"query": [], "document": []}
+    width = len(negative_rows[0]["negatives"]) if negative_rows else 0
+    for number in range(1, width + 1):
+        columns[f"negative_{number}"] = []
+    for pair, row in zip(pairs, negative_rows, strict=True):
+        if row["arxiv_id"] != pair["arxiv_id"] or len(row["negatives"]) != width:
+            raise ValueError(f"negatives of {pair['arxiv_id']} do not match its pair")
+        paper = papers[pair["arxiv_id"]]
+        columns["query"].append(query_text(pair["query"]))
+        columns["document"].append(document_text(paper["title"], paper["abstract"]))
+        for number, negative in enumerate(row["negatives"], start=1):
+            other = papers[negative["arxiv_id"]]
+            columns[f"negative_{number}"].append(document_text(other["title"], other["abstract"]))
+    return columns
+
+
+def ordered_columns(train: dict[str, list[str]]) -> dict[str, list[str]]:
+    """Query, positive, then the negatives in order: the loss reads columns by position."""
+    ordered = {"query": train["query"], "document": train["document"]}
+    number = 1
+    while f"negative_{number}" in train:
+        ordered[f"negative_{number}"] = train[f"negative_{number}"]
+        number += 1
+    if len(ordered) != len(train):
+        raise ValueError("unexpected training columns")
+    return ordered
 
 
 def steps_per_epoch(pairs: int, per_device: int, world: int) -> int:
@@ -338,3 +384,69 @@ def remove_run_dir(path: Path) -> None:
             grandchild.unlink()
         child.rmdir()
     path.rmdir()
+
+
+def prepare_final(
+    corpus: Path,
+    pairs_path: Path,
+    a2_path: Path,
+    negatives_path: Path,
+    split_root: Path,
+    work_dir: Path,
+) -> dict[str, Any]:
+    """train.json and validation.json of the last run; return their counts."""
+    from paper_radar.eval import arxiv_dev
+    from paper_radar.finetune import generation, splits, validation
+
+    pairs = generation.read_jsonl(pairs_path)
+    a2_rows = generation.read_jsonl(a2_path)
+    negative_rows = generation.read_jsonl(negatives_path)
+    directory = split_root / splits.VALIDATION_DIR
+    a_pairs = splits.read_pairs(directory / splits.A_QUERIES_FILE)
+    pool = arxiv_dev.read_ids(directory / splits.POOL_FILE)
+    reserved = (
+        splits.dev_ids(split_root)
+        | splits.leak_ids(split_root, splits.FINAL_LEAK_DIRS)
+        | splits.validation_ids(split_root)
+    )
+    needed = set(pool)
+    for arxiv_id, _ in a_pairs:
+        needed.add(arxiv_id)
+    for pair in pairs:
+        if pair["arxiv_id"] in reserved:
+            raise ValueError(f"training paper {pair['arxiv_id']} is reserved")
+        needed.add(pair["arxiv_id"])
+    for row in negative_rows:
+        for negative in row["negatives"]:
+            if negative["arxiv_id"] in reserved:
+                raise ValueError(f"negative {negative['arxiv_id']} is reserved")
+            needed.add(negative["arxiv_id"])
+    rows = validation.read_rows(corpus, needed)
+    a_items = []
+    for arxiv_id, index_text in a_pairs:
+        parts = validation.abstract_sentences(rows[arxiv_id]["abstract"])
+        index = int(index_text)
+        a_items.append(
+            (
+                arxiv_id,
+                validation.a_query(parts, index),
+                validation.a_document(rows[arxiv_id]["title"], parts, index),
+            )
+        )
+    train = final_training_columns(pairs, rows, negative_rows)
+    data = validation_data(rows, a_items, [], pool, a2_rows)
+    kept_sets = {}
+    for name in FINAL_SETS:
+        kept_sets[name] = data["sets"][name]
+    data["sets"] = kept_sets
+    write_json(work_dir / "train.json", train)
+    write_json(work_dir / "validation.json", data)
+    counts = {
+        "pairs": len(pairs),
+        "negatives_per_query": len(train) - 2,
+        "documents": len(data["doc_ids"]),
+    }
+    for name in FINAL_SETS:
+        counts[f"{name}_queries"] = len(data["sets"][name]["queries"])
+    counts["a2_dropped"] = data["sets"]["a2"]["dropped"]
+    return counts

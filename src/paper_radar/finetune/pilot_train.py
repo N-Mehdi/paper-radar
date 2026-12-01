@@ -1,6 +1,8 @@
-"""Training worker of the phase 7b pilot: one process per GPU, started by torchrun.
+"""Training worker of the phase 7b pilot and of the last run (7d): one process per GPU,
+started by torchrun.
 
-It reads train.json and validation.json written by paper_radar.finetune.pilot.prepare and
+It reads train.json and validation.json written by paper_radar.finetune.pilot.prepare (or
+prepare_final: hard negative columns, no validation C) and
 fine-tunes bge-base with SentenceTransformerTrainer and CachedMultipleNegativesRankingLoss
 (embeddings gathered over the processes, so every query sees the 512 positives of the step).
 Evaluation runs in a callback, before training and at the steps of
@@ -129,7 +131,7 @@ def evaluate(
     model.eval()
     queries = []
     offsets = {}
-    for name in pilot.SETS:
+    for name in data["sets"]:
         offsets[name] = (len(queries), len(queries) + len(data["sets"][name]["queries"]))
         queries.extend(data["sets"][name]["queries"])
     doc_vectors = encode_shared(model, data["doc_texts"], args.eval_document_tokens, rank, world)
@@ -140,7 +142,7 @@ def evaluate(
         return None
     per_query = {}
     scores = {}
-    for name in pilot.SETS:
+    for name in data["sets"]:
         item = data["sets"][name]
         start, end = offsets[name]
         ranked = pilot.exact_top(
@@ -243,7 +245,7 @@ def make_callback(
                 "loss": recent_loss(state.log_history, steps_before(steps, step)),
                 "max_allocated_mib": memory,
             }
-            for name in pilot.SETS:
+            for name in summary:
                 record[name] = summary[name]
             history[step] = record
             entries = sorted(history.values(), key=lambda item: item["step"])
@@ -353,7 +355,7 @@ def main(argv: list[str] | None = None) -> None:
 
     revision = None if args.revision == "none" else args.revision
     model = build_model(args.model, revision, args.document_tokens)
-    dataset = datasets.Dataset.from_dict({"query": train["query"], "document": train["document"]})
+    dataset = datasets.Dataset.from_dict(pilot.ordered_columns(train))
     loss = CachedMultipleNegativesRankingLoss(
         model,
         scale=1.0 / pilot.TEMPERATURE,
@@ -420,6 +422,7 @@ def main(argv: list[str] | None = None) -> None:
                 "eval_query_tokens": pilot.EVAL_QUERY_MAX_TOKENS,
                 "fp16": not args.cpu,
                 "seed": pilot.SEED,
+                "negatives_per_query": len(train) - 2,
             },
         }
         pilot.write_json(args.output_dir / RUN_STATE, state)

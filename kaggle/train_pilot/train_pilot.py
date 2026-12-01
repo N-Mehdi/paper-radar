@@ -5,6 +5,9 @@ checks the sha256 of the frozen pairs (version 2, input dataset paper-radar-pair
 the training pairs and the validation sets (corpus from the input paper-radar-corpus), then
 starts paper_radar.finetune.pilot_train with torchrun, one process per GPU. SOURCE is set by
 the kernels kaggle/train_pilot_source1 and kaggle/train_pilot_source2, which load this file.
+kaggle/train_final loads it with FINAL = True for the last run (7d): pairs of source 2 with
+the frozen hard negatives (output of the kernel paper-radar-mine-negatives), one pass,
+validation A2 and A only, outputs in /kaggle/working/train_pilot/final.
 
 Outputs in /kaggle/working/train_pilot/<source>: best/ (retained model), history.json,
 base_scores.json, best_scores.json, run_state.json and manifest.json with settings,
@@ -31,6 +34,8 @@ REPO = "https://github.com/N-Mehdi/paper-radar.git"
 OUTPUT_ROOT = Path("/kaggle/working/train_pilot")
 # Set by the wrapper kernels: "source1" (titles) or "source2" (generated queries).
 SOURCE = None
+# Set by kaggle/train_final: the last run with hard negatives.
+FINAL = False
 # Kaggle stops a session at 12 hours; training stops at an evaluation that would end later.
 TRAINING_HOURS = 11.0
 MONITOR_SECONDS = 2.0
@@ -130,10 +135,14 @@ def package_versions():
     return found
 
 
+def run_name():
+    return "final" if FINAL else SOURCE
+
+
 def copy_previous_run(output_dir):
     """Checkpoint, history and best model of a previous run of this kernel, if attached."""
     copied = []
-    pattern = f"/kaggle/input/**/train_pilot/{SOURCE}/run_state.json"
+    pattern = f"/kaggle/input/**/train_pilot/{run_name()}/run_state.json"
     for state_path in sorted(glob.glob(pattern, recursive=True)):
         source_dir = Path(state_path).parent
         for path in sorted(source_dir.rglob("*")):
@@ -171,7 +180,10 @@ def output_files(output_dir):
 
 
 def main():
+    global SOURCE
     started = time.time()
+    if FINAL:
+        SOURCE = "source2"
     if SOURCE not in ("source1", "source2"):
         raise RuntimeError("SOURCE must be set by the wrapper kernel")
     clone_dir, commit = clone_repository()
@@ -184,7 +196,7 @@ def main():
     install_packages()
     from paper_radar.finetune import pilot, pilot_train
 
-    output_dir = OUTPUT_ROOT / SOURCE
+    output_dir = OUTPUT_ROOT / run_name()
     output_dir.mkdir(parents=True, exist_ok=True)
     copied = copy_previous_run(output_dir)
     pairs_path = find_one(f"/kaggle/input/**/{pilot.SOURCES[SOURCE]}")
@@ -199,8 +211,27 @@ def main():
     corpus = find_one("/kaggle/input/**/arxiv_corpus.parquet")
     work_dir = Path(tempfile.mkdtemp())
     monitor.set_stage("prepare")
-    counts = pilot.prepare(corpus, pairs_path, a2_path, clone_dir / "splits", work_dir)
-    log(f"commit {commit}, {SOURCE}, {counts}, {len(copied)} files copied from a previous run")
+    worker_options = []
+    if FINAL:
+        from paper_radar.finetune import negatives
+
+        negatives_path = find_one(f"/kaggle/input/**/negatives/{negatives.OUTPUT_FILE}")
+        digest = file_sha256(negatives_path)
+        if negatives.FROZEN_SHA256 is None or digest != negatives.FROZEN_SHA256:
+            raise RuntimeError(f"{negatives_path.name}: sha256 {digest} is not the frozen one")
+        inputs[negatives_path.name] = digest
+        counts = pilot.prepare_final(
+            corpus, pairs_path, a2_path, negatives_path, clone_dir / "splits", work_dir
+        )
+        worker_options = [
+            "--epochs",
+            str(pilot.FINAL_EPOCHS),
+            "--evals-per-epoch",
+            str(pilot.FINAL_EVALS_PER_EPOCH),
+        ]
+    else:
+        counts = pilot.prepare(corpus, pairs_path, a2_path, clone_dir / "splits", work_dir)
+    log(f"commit {commit}, {run_name()}, {counts}, {len(copied)} files copied from a previous run")
 
     monitor.set_stage("train_and_evaluate")
     deadline = started + TRAINING_HOURS * 3600
@@ -219,6 +250,7 @@ def main():
         str(output_dir),
         "--deadline",
         str(deadline),
+        *worker_options,
     ]
     subprocess.run(command, env=env, check=True)
     monitor.set_stage("outputs")
@@ -236,6 +268,7 @@ def main():
     manifest = {
         "status": state["status"],
         "source": SOURCE,
+        "run": run_name(),
         "commit": commit,
         "inputs_sha256": inputs,
         "counts": counts,

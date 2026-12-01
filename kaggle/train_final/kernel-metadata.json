@@ -1,0 +1,19 @@
+{
+  "id": "KAGGLE_USERNAME/paper-radar-train-final",
+  "title": "paper-radar-train-final",
+  "code_file": "train_final.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [
+    "KAGGLE_USERNAME/paper-radar-corpus/1",
+    "KAGGLE_USERNAME/paper-radar-pairs-v2/2"
+  ],
+  "competition_sources": [],
+  "kernel_sources": ["KAGGLE_USERNAME/paper-radar-mine-negatives"],
+  "model_sources": []
+}
