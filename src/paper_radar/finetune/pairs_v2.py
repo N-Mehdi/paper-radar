@@ -6,10 +6,11 @@ patterns below were chosen by reading the kept queries of version 1, not from an
 they are matched on the query, ignoring case. Every kept row of generated.jsonl that
 matches is set aside with its motives, the first 100,000 rows still kept in chunk order
 become source 2 (fewer if the run does not hold enough), and source 1 takes the same papers
-with their title. A2 is copied unchanged.
+with their title. A2 goes through the same filter, so that training and validation share one
+definition of a valid query, set before any pilot result.
 
 Outputs in data/pairs_v2: generated_v2.jsonl, pairs_source1_v2.jsonl, pairs_source2_v2.jsonl,
-a2.jsonl and manifest.json; the folder is uploaded as the private Kaggle dataset
+a2_v2.jsonl and manifest.json; the folder is uploaded as the private Kaggle dataset
 paper-radar-pairs-v2.
 """
 
@@ -18,13 +19,12 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import shutil
 from pathlib import Path
 from typing import Any
 
 from paper_radar.embed.export import CORPUS_FILE, DEFAULT_DIR
 from paper_radar.embed.shards import file_sha256
-from paper_radar.finetune import generation
+from paper_radar.finetune import generation, query_gen
 
 SOURCE_DIR = Path("data/gen_pairs/gen_pairs")
 OUTPUT_DIR = Path("data/pairs_v2")
@@ -61,7 +61,7 @@ FILES = {
     "generated": "generated_v2.jsonl",
     "source1": "pairs_source1_v2.jsonl",
     "source2": "pairs_source2_v2.jsonl",
-    "a2": "a2.jsonl",
+    "a2": "a2_v2.jsonl",
 }
 
 
@@ -130,6 +130,31 @@ def build(
     }
 
 
+def a2_version2(rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """A2 rows with the same filter, and their counts."""
+    version2, motive_counts = refilter(rows)
+    kept_v1 = 0
+    kept_by_format = {}
+    for kind in query_gen.FORMATS:
+        kept_by_format[kind] = 0
+    for row in rows:
+        kept_v1 += row["kept"]
+    for row in version2:
+        if row["kept"]:
+            kept_by_format[row["format"]] += 1
+    kept_v2 = 0
+    for count in kept_by_format.values():
+        kept_v2 += count
+    counts = {
+        "kept_version1": kept_v1,
+        "removed": kept_v1 - kept_v2,
+        "kept_version2": kept_v2,
+        "kept_by_format": kept_by_format,
+        "by_motive": motive_counts,
+    }
+    return version2, counts
+
+
 def main(argv: list[str] | None = None) -> None:
     import pyarrow.parquet as pq
 
@@ -158,7 +183,8 @@ def main(argv: list[str] | None = None) -> None:
     args.output_dir.mkdir(parents=True, exist_ok=True)
     for key in ("generated", "source1", "source2"):
         generation.write_jsonl(args.output_dir / FILES[key], result[key])
-    shutil.copyfile(a2_path, args.output_dir / FILES["a2"])
+    a2_rows, a2_counts = a2_version2(generation.read_jsonl(a2_path))
+    generation.write_jsonl(args.output_dir / FILES["a2"], a2_rows)
     files = {}
     for name in FILES.values():
         path = args.output_dir / name
@@ -169,6 +195,7 @@ def main(argv: list[str] | None = None) -> None:
         "rule": REASON,
         "patterns": dict(SELF_REFERENCE),
         "counts": result["counts"],
+        "a2_counts": a2_counts,
         "files": files,
     }
     (args.output_dir / "manifest.json").write_text(

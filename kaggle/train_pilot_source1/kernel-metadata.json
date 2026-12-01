@@ -11,7 +11,7 @@
   "machine_shape": "NvidiaTeslaT4",
   "dataset_sources": [
     "KAGGLE_USERNAME/paper-radar-corpus/1",
-    "KAGGLE_USERNAME/paper-radar-pairs-v2/1"
+    "KAGGLE_USERNAME/paper-radar-pairs-v2/2"
   ],
   "competition_sources": [],
   "kernel_sources": [],

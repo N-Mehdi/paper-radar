@@ -20,6 +20,7 @@ numbers: [litsearch_leaks.json](litsearch_leaks.json),
   that is not used for the training queries, so that A2 does not reward the style of the
   training generator. Only the shape checks apply, not the top-20 filter, so A2 does not
   keep only the queries the base model already answers; dropped queries are counted. The
+  filter of queries that refer to the paper (version 2 of the pairs) applies to A2 too. The
   relevant document is the paper itself among the 200,000 pool papers. A2 is generated
   together with the full generation.
 - **Choice between the two sources.** With d the paired difference source 2 minus
@@ -294,16 +295,24 @@ the query, ignoring case.
   **96,821 pairs**, 45,497 questions (47.0%) and 51,324 keyword queries (53.0%). Source 1
   is rebuilt on the same papers with their title. 6,015 papers are not in version 1 (they
   replace the removed ones) and the pairs now run to row 129,998 of `generated.jsonl`.
-- **A2 is unchanged.** 205 of its 2,200 kept queries match a motive (141 "the proposed").
-- **Kaggle.** The folder is the private dataset `paper-radar-pairs-v2` (version 1), the
-  only source of pairs for the training kernels.
+- **A2 goes through the same filter**, so that training and validation share one
+  definition of a valid query, decided before any pilot result. 205 of its 2,200 kept
+  queries match a motive (141 "the proposed", 30 "the new" or "the novel", 23 "the paper",
+  5 "the researchers" or "the author", 3 "the study", 2 "the research", 1 participle, 1
+  document noun, 1 "in this model"); **1,995 A2 queries** remain, 841 questions and 1,154
+  keyword queries (`a2_v2.jsonl`).
+- **Kaggle.** The folder is the private dataset `paper-radar-pairs-v2` (version 2, with
+  `a2_v2.jsonl`; version 1 held the unfiltered A2 and was deleted), the only source of
+  pairs and of A2 for the training kernels.
+- **For any further generation**, these phrasings will be forbidden in the prompt itself,
+  and the filter kept as a check.
 
 | Frozen output, version 2 | Rows | sha256 |
 |---|---:|---|
 | `generated_v2.jsonl` | 130,000 | `95706fd0fa934441318cade53be99c003d87920bdb6861e1f92bd039df3f9aa9` |
 | `pairs_source2_v2.jsonl` | 96,821 | `6be19ff2ae69d601072e3d6b22cc05b1667e6fc2c98900bd402b0f3e63097936` |
 | `pairs_source1_v2.jsonl` | 96,821 | `64c709545552421fecd68b9c5f69106d27f784ece02d4b3c576c3ea615ed0550` |
-| `a2.jsonl` (unchanged) | 2,500 | `f75abc3046948807f2f9f43cc5fe723be9f09727fdfca78169333683573deffa` |
+| `a2_v2.jsonl` | 2,500 (1,995 kept) | `dcec1d787025804d008c28f30740e2267240a72ae18c2a063e1f82ff9c92dcb2` |
 
 ### Examples
 

@@ -27,12 +27,12 @@ from paper_radar.text.normalize import document_text, normalize_text
 
 SEED = 20261206
 SOURCES = {"source1": "pairs_source1_v2.jsonl", "source2": "pairs_source2_v2.jsonl"}
-A2_FILE = "a2.jsonl"
+A2_FILE = "a2_v2.jsonl"
 # Frozen pairs version 2 (dataset paper-radar-pairs-v2); a run stops if its inputs differ.
 FROZEN_SHA256 = {
     "pairs_source1_v2.jsonl": "64c709545552421fecd68b9c5f69106d27f784ece02d4b3c576c3ea615ed0550",
     "pairs_source2_v2.jsonl": "6be19ff2ae69d601072e3d6b22cc05b1667e6fc2c98900bd402b0f3e63097936",
-    "a2.jsonl": "f75abc3046948807f2f9f43cc5fe723be9f09727fdfca78169333683573deffa",
+    "a2_v2.jsonl": "dcec1d787025804d008c28f30740e2267240a72ae18c2a063e1f82ff9c92dcb2",
 }
 PACKAGES = {"accelerate": "1.16.0", "datasets": "5.2.0", "sentence-transformers": "6.3.0"}
 
