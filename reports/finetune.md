@@ -416,3 +416,77 @@ with the same seed (20261206), so every step holds the same papers in both runs.
   run resumes from it with its own output attached. The frozen outputs of a run are the
   retained model (`best/`), `history.json`, `base_scores.json`, `best_scores.json` and a
   manifest with the sha256 of each file and of the input pairs.
+
+### Results
+
+Both runs completed on Kaggle (2 T4, torch 2.11.0, transformers 5.20.2, Sentence
+Transformers 6.3.0), with the frozen inputs of version 2 (sha256 checked) and the sha256 of
+every output file checked after download. Step 0 is the same base model in both runs, with
+identical per-query scores.
+
+nDCG@10 / Recall@100 at each evaluation; the score is the mean of the nDCG@10 on A and A2.
+
+| Source | Step | Pass | A | A2 | C | Score | Loss |
+|---|---|---|---|---|---|---|---|
+| base | 0 | 0 | 0.4654 / 0.7318 | 0.9212 / 0.9865 | 0.2086 / 0.3300 | 0.6933 | |
+| 1, titles | 94 | 0.5 | 0.5058 / 0.7700 | 0.9502 / 0.9950 | 0.2172 / 0.3377 | 0.7280 | 0.0615 |
+| 1, titles | **189** | 1.0 | 0.5167 / 0.7822 | 0.9526 / 0.9945 | 0.2188 / 0.3403 | **0.7346** | 0.0430 |
+| 1, titles | 283 | 1.5 | 0.5163 / 0.7812 | 0.9518 / 0.9945 | 0.2184 / 0.3389 | 0.7340 | 0.0270 |
+| 1, titles | 378 | 2.0 | 0.5141 / 0.7782 | 0.9509 / 0.9945 | 0.2182 / 0.3393 | 0.7325 | 0.0259 |
+| 2, generated | 94 | 0.5 | 0.5054 / 0.7674 | 0.9573 / 0.9955 | 0.2133 / 0.3273 | 0.7314 | 0.0054 |
+| 2, generated | **189** | 1.0 | 0.5130 / 0.7742 | 0.9587 / 0.9950 | 0.2118 / 0.3265 | **0.7358** | 0.0017 |
+| 2, generated | 283 | 1.5 | 0.5087 / 0.7734 | 0.9552 / 0.9940 | 0.2140 / 0.3295 | 0.7319 | 0.0013 |
+| 2, generated | 378 | 2.0 | 0.5097 / 0.7738 | 0.9557 / 0.9940 | 0.2134 / 0.3289 | 0.7327 | 0.0010 |
+
+The loss is the mean training loss since the previous evaluation. Retained checkpoint:
+step 189 (end of the first pass) in both runs.
+
+Paired differences on the retained checkpoints, with the 95% bootstrap interval over
+queries (5,000 queries for A and C, 1,995 for A2):
+
+| Comparison | Set | nDCG@10 | Recall@100 |
+|---|---|---|---|
+| source 1 minus base | A | +0.0512 [+0.0460, +0.0565] | +0.0504 [+0.0428, +0.0580] |
+| | A2 | +0.0314 [+0.0254, +0.0379] | +0.0080 [+0.0040, +0.0120] |
+| | C | +0.0102 [+0.0077, +0.0128] | +0.0103 [+0.0063, +0.0142] |
+| source 2 minus base | A | +0.0475 [+0.0420, +0.0533] | +0.0424 [+0.0352, +0.0498] |
+| | A2 | +0.0375 [+0.0311, +0.0443] | +0.0085 [+0.0045, +0.0125] |
+| | C | +0.0032 [+0.0008, +0.0056] | -0.0035 [-0.0073, +0.0003] |
+| source 2 minus source 1 | A | -0.0037 [-0.0083, +0.0009] | -0.0080 [-0.0142, -0.0018] |
+| | A2 | +0.0061 [+0.0025, +0.0100] | +0.0005 [-0.0020, +0.0030] |
+| | C | -0.0070 [-0.0089, -0.0051] | -0.0138 [-0.0169, -0.0106] |
+
+**Decision under the written rule: source 2 wins.** d on A2 is +0.0061 (positive, and
+significant), and the interval of d on A, [-0.0083, +0.0009], is not entirely below 0.
+
+Findings, reported without changing the rule:
+
+- **A2 is nearly saturated.** The base model already reaches 0.921 on A2, leaving a margin
+  of 0.079 to 1. The retained checkpoints leave 0.047 (source 1) and 0.041 (source 2). The
+  difference between the sources, +0.0061 [+0.0025, +0.0100], is about 13% of the margin
+  source 1 leaves, so A2 discriminates little between the sources.
+- **The score levels off after one pass.** Both runs peak at the end of the first pass
+  (step 189); the second pass does not improve the score (-0.0021 for source 1 and -0.0031
+  for source 2 at step 378) while the training loss keeps falling. This argues for a final
+  run of a single pass over more data.
+- **C goes the other way.** Against the base, source 1 gains on C (+0.0102 nDCG@10) and
+  source 2 gains less (+0.0032), with a Recall@100 interval that includes 0. Source 2 is
+  below source 1 on C, outside the interval, and on the Recall@100 of A. C is not used for
+  the choice.
+- **Source 2 is an easy task.** Its training loss is 11 to 26 times lower than that of
+  source 1 at each evaluation: in-batch negatives rarely compete with the generated query
+  of the right paper.
+
+Memory and time (per run, 2 T4 of 15,360 MiB):
+
+| | Source 1 | Source 2 |
+|---|---|---|
+| peak allocated by torch, per GPU | 7,199 MiB | 7,206 MiB |
+| peak used (nvidia-smi), per GPU | 13,103 / 14,371 MiB | 14,467 / 14,371 MiB |
+| preparation of pairs and sets | 154 s | 243 s |
+| training and evaluations | 5,347 s | 5,837 s |
+| of which 5 evaluations | 2,841 s | 3,126 s |
+| script wall time | 5,519 s (1 h 32) | 6,111 s (1 h 42) |
+
+The gap between the torch peak and nvidia-smi is memory kept by the allocator cache. The
+evaluations take about half of each run.
