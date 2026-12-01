@@ -624,13 +624,13 @@ The same 96,821 pairs of source 2 (version 2), the same settings (section 7b), o
   gone.
 - **Hard negatives.** For each query, the base model ranks the training set (vectors of
   phase 4, exact search) and keeps its top 100 without the positive paper. Every candidate
-  whose cosine exceeds 0.95 times the cosine of the positive is set aside as a likely false
-  negative; the 2 best ranked candidates left are the hard negatives of the query, with the
-  title and abstract as well. A query left with fewer than 2 gets papers drawn at random
-  from the training set (seed 20261208, never the positive), counted apart. On a sample of
-  300 queries searched in the local index, the filter set aside 11.3 candidates per query
-  and 7 queries (2.3%) kept none. The mining runs in its own kernel
-  (`kaggle/mine_negatives`) and its output is frozen by sha256 before training.
+  whose cosine exceeds 0.90 times the cosine of the positive is set aside as a likely false
+  negative; the 2 hard negatives of the query are drawn at random (seed 20261208) among the
+  candidates left, with the title and abstract as well. A query left with fewer than 2 gets
+  papers drawn at random from the whole training set (same seed, never the positive),
+  counted apart. The mining runs in its own kernel (`kaggle/mine_negatives`) and its output
+  is frozen by sha256 before training. A first mining, with a margin of 0.95 and the 2 best
+  ranked candidates, was replaced before any training (below).
 
 **This run changes two things at once, the form of the documents and the hard negatives.**
 Its result cannot be split between them.
@@ -643,6 +643,100 @@ The model is evaluated on A2 (main set) and A, before training and at the end of
 C is no longer evaluated. The end of the pass is the candidate model: there is no choice
 among checkpoints. The kernel is `kaggle/train_final`, the script of the pilots with
 `FINAL = True`.
+
+### First mining, replaced before training
+
+The first rule set aside the candidates above 0.95 times the positive and kept the 2 best
+ranked candidates left. On a sample of 300 queries searched in the local index, it set aside
+11.3 candidates per query and 7 queries (2.3%) kept none. Kernel
+`paper-radar-mine-negatives`, version 1 (commit `053b1bf`, 2 T4): 328 s of wall time, of
+which 105 s to load the 3,269,967 corpus vectors and 208 s to mine; 4.9 GB of GPU memory at
+most per GPU. The training set of the final framing holds 2,909,054 papers (2,528 more than
+before, the SCIDOCS papers that no other list reserves). Output `negatives.jsonl` (96,821
+rows), sha256 `9360ff7077227343de325216b43521f3fe23b4d3f82cbc1591fb1f8c42c68718`, never
+frozen nor used. Checked after download: every row follows its pair, has 2 distinct
+negatives other than the positive, none of them reserved, and no hard negative above 0.95
+times the positive.
+
+| Count | Value |
+|---|---:|
+| Candidates (top 100 of each query, positive removed) | 9,682,100 |
+| Set aside by the 0.95 rule | 936,843 (9.7%) |
+| of which ranked above the positive | 68,275 |
+| of which below the positive, within 5% of it | 868,568 |
+| Queries short of 2 hard negatives | 2,846 (2.9%) |
+| with none | 2,796 |
+| with one | 50 |
+| Negatives drawn at random | 5,642 (2.9% of 193,642) |
+| Negatives that are the positive of another pair | 6,605 |
+| Negatives from the SCIDOCS leak list | 195 |
+
+Positive cosine: median 0.816 (5% to 95%: 0.735 to 0.882). Hard negatives: median cosine
+0.756, median ratio to the positive 0.936 (0.862 to 0.950), median rank 2 (95th
+percentile 43). Taking the best ranked candidates left, the negatives sit close to the
+limit by construction. A negative that is the positive of another pair falls in the same
+step as that pair about 6,605 x 511 / 96,820, so 35 times over the pass.
+
+Ten pairs drawn with seed 20261209, with the cosine of the base model and the rank among the
+candidates:
+
+- **keywords** (pair 36105, 0 set aside): nonassociative geometry complex networks hyperbolic space Internet connectance
+  - positive (0.808): Complex Networks in the Framework of Nonassociative Geometry
+  - rank 1 (0.734): Emergent Hyperbolic Network Geometry
+  - rank 2 (0.718): Hyperbolic Geometry of Complex Networks
+- **keywords** (pair 37714, 0 set aside): nested dynamic programming reservoir optimization reinforcement learning multi-objective
+  - positive (0.874): Nested algorithms for optimal reservoir operation and their embedding in a decision support platform
+  - rank 1 (0.786): Fill-and-Spill: Deep Reinforcement Learning Policy Gradient Methods for Reservoir Operation Decision and Control
+  - rank 2 (0.773): Multi-Objective Reinforcement Learning for Water Management
+- **question** (pair 43409, 0 set aside): How does the contactless magnetic phase shifter generate arbitrary phase shifts in superconducting qubits?
+  - positive (0.887): Magnetic phase shifter for superconducting qubit
+  - rank 1 (0.771): Broadband Tunable Phase Shifter For Microwaves
+  - rank 2 (0.759): Implementation of superconductor-ferromagnet-superconductor pi-shifters in superconducting digital and quantum circuits
+- **keywords** (pair 49093, 0 set aside): lattice simulations q bar q potential energies
+  - positive (0.850): $q\bar{q}$-potential: a numerical study
+  - rank 1 (0.769): The $Q\bar{Q}$ Potential in the Color-Dielectric Formulation of the Transverse Lattice
+  - rank 2 (0.767): Antistatic-antistatic $\bar Q \bar Q qq$ potentials for $u$, $d$ and $s$ light quarks from lattice QCD
+- **question** (pair 54819, 0 set aside): How does conformal prediction improve uncertainty assessment in dynamical systems compared to Monte Carlo Dropout and Ensemble methods?
+  - positive (0.881): Conformal Prediction on Quantifying Uncertainty of Dynamic Systems
+  - rank 1 (0.801): A comparative study of conformal prediction methods for valid uncertainty quantification in machine learning
+  - rank 2 (0.797): Multi-model Ensemble Conformal Prediction in Dynamic Environments
+- **keywords** (pair 71104, 43 set aside): finite dimensional Lie algebras cohomology semisimple nilpotent algebras
+  - positive (0.801): A converse to the Whitehead Theorem
+  - rank 44 (0.761): The nilpotent graph of a finite0-dimensional Lie algebra
+  - rank 45 (0.761): Characterization of finite dimensional nilpotent Lie algebras by the dimension of their Schur multipliers, $s(L)=5$
+- **question** (pair 80397, 4 set aside): How does the two-field hybrid inflation model generate measurable non-gaussianity in curvature perturbations?
+  - positive (0.866): Curvature perturbation from symmetry breaking the end of inflation
+  - rank 5 (0.815): To the study of non-Gaussianity in two-field slow-roll inflation
+  - rank 6 (0.811): Review of local non-Gaussianity from multi-field inflation
+- **keywords** (pair 83058, 0 set aside): machine learning vertical burrowing robot control
+  - positive (0.847): Machine Learning-Driven Burrowing with a Snake-Like Robot
+  - rank 1 (0.773): From Target Selection to Digging: A Learning-Based Framework for Continuous Autonomous Excavation
+  - rank 2 (0.756): Learning to Capture Rocks using an Excavator: A Reinforcement Learning Approach with Guiding Reward Formulation
+- **question** (pair 83656, 0 set aside): How do directed, labeled graphs with quantitative concentration changes help analyze system reconfiguration and multistability in biological subsystems like cardiac myocytes and adrenergic receptors?
+  - positive (0.813): Dynamic re-wiring of protein interaction: The case of transactivation
+  - rank 1 (0.732): Using skewness and the first-digit phenomenon to identify dynamical transitions in cardiac models
+  - rank 2 (0.729): Extending combinatorial regulatory network modeling to include activity control and decay modulation
+- **keywords** (pair 92273, 9 set aside): ReCom method cut edges compactness
+  - positive (0.727): Compactness statistics for spanning tree recombination
+  - rank 10 (0.686): Inapproximability of Orthogonal Compaction
+  - rank 11 (0.683): On Approximation Schemes for Stabbing Rectilinear Polygons
+
+**Likely false negatives.** Read one by one, several of these negatives answer their query
+about as well as the positive: "Hyperbolic Geometry of Complex Networks" for a query on
+hyperbolic space and complex networks (pair 36105), "Multi-model Ensemble Conformal
+Prediction in Dynamic Environments" for conformal prediction in dynamical systems (54819),
+"Review of local non-Gaussianity from multi-field inflation" for non-gaussianity in
+two-field inflation (80397), and both negatives of pair 71104, whose keyword query on
+nilpotent Lie algebras describes them better than its own paper. Training would push the
+model away from papers a reader would accept.
+
+**Change, decided on reading these examples and before any training.** Two causes add up:
+a margin of 5% keeps candidates whose cosine is almost that of the positive, and taking
+the 2 best ranked ones picks precisely those (median ratio 0.936, 95th percentile at the
+limit). The second mining sets the margin to 0.90 and draws the 2 negatives at random among
+the candidates left in the top 100, so that they spread over the ranks instead of sitting
+at the limit. The complement drawn from the whole training set stays for the queries left
+without candidates.
 
 ### Rule, written before the run
 
