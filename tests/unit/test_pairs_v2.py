@@ -104,3 +104,12 @@ def test_build_takes_the_first_kept_rows_and_titles_of_the_same_papers():
     assert result["counts"]["pairs"] == 2
     # Fewer kept rows than the target: all of them.
     assert pairs_v2.build(rows(), titles, target=10)["counts"]["pairs"] == 3
+
+
+def test_a2_goes_through_the_same_filter():
+    a2_rows, counts = pairs_v2.a2_version2(rows())
+    assert a2_rows == pairs_v2.refilter(rows())[0]
+    assert counts["kept_version1"] == 4
+    assert counts["removed"] == 1
+    assert counts["kept_version2"] == 3
+    assert counts["kept_by_format"] == {"question": 1, "keywords": 2}
