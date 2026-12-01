@@ -1,0 +1,16 @@
+{
+  "id": "KAGGLE_USERNAME/paper-radar-final-eval",
+  "title": "paper-radar-final-eval",
+  "code_file": "final_eval.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": ["KAGGLE_USERNAME/paper-radar-train-pilot-source2"],
+  "model_sources": []
+}
