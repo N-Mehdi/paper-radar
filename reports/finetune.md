@@ -506,6 +506,7 @@ encoder (`paper_radar.embed.encoder`), it gives the vectors of Sentence Transfor
 Future direction, not run: a mix of both sources. The titles do better on C and on the
 Recall@100 of A, the generated queries on A2, so a run on both kinds of queries could keep
 both gains. With the levelling off after one pass, it would be a single pass over more pairs.
+This direction was dropped from the plan with the final framing (section 7d).
 
 ### Adoption rule, set before the final measure
 
@@ -590,3 +591,67 @@ the papers it cites, it loses, more in Recall@100 (-0.028) than in nDCG@10 (-0.0
 training queries are questions and keywords about one abstract, closer to LitSearch than to
 a title looking for related work. Validation C, where a title also looks for related papers
 (by the same authors), already showed source 2 below source 1 and close to the base.
+
+## Final framing and last run (7d)
+
+### Final framing
+
+paper-radar serves one purpose: finding papers from a free query. LitSearch, with questions
+written by people or by GPT-4, measures that use; SCIDOCS, where the query is the title of a
+citing paper, does not. From here on:
+
+- SCIDOCS is no longer measured. Its past results (phase 5 and section 7c) stay in the
+  reports as a measured counterpart: the fine-tuned model loses 0.008 of nDCG@10 and 0.028
+  of Recall@100 there.
+- The SCIDOCS papers leave the reserved list (`splits.FINAL_LEAK_DIRS`): they may serve as
+  hard negatives. The generation and the validation sets keep the rule they were built with
+  (`splits.LEAK_DIRS`). The exclusion of the LitSearch papers stays mandatory.
+- The adoption rule of 7c no longer applies, since two of its three conditions rest on
+  SCIDOCS. The current model is the retained checkpoint of the source 2 pilot (step 189),
+  better than the base on LitSearch (+0.0367 of nDCG@10). The index is encoded again with
+  the model kept at the end of this section, after approval.
+- The code and the reports of the pilots and of validation C stay: they justify the choice
+  of source 2. The mix of both sources and the `/similar` endpoint are dropped from the plan.
+
+### Last run
+
+The same 96,821 pairs of source 2 (version 2), the same settings (section 7b), one pass of
+189 steps from `BAAI/bge-base-en-v1.5`, with two changes:
+
+- **Documents with their title.** The positive is the normalized title and abstract
+  (`document_text`, the form of the index), no longer the abstract alone. The title was
+  left out so that a title query (source 1) would not find its own words; that reason is
+  gone.
+- **Hard negatives.** For each query, the base model ranks the training set (vectors of
+  phase 4, exact search) and keeps its top 100 without the positive paper. Every candidate
+  whose cosine exceeds 0.95 times the cosine of the positive is set aside as a likely false
+  negative; the 2 best ranked candidates left are the hard negatives of the query, with the
+  title and abstract as well. A query left with fewer than 2 gets papers drawn at random
+  from the training set (seed 20261208, never the positive), counted apart. On a sample of
+  300 queries searched in the local index, the filter set aside 11.3 candidates per query
+  and 7 queries (2.3%) kept none. The mining runs in its own kernel
+  (`kaggle/mine_negatives`) and its output is frozen by sha256 before training.
+
+**This run changes two things at once, the form of the documents and the hard negatives.**
+Its result cannot be split between them.
+
+Each step holds 512 queries, 512 positives and 1,024 hard negatives over the two GPUs; every
+query is scored against the 1,536 documents of the step. A hard negative may be the positive
+of another pair of the same step; the mining counts those negatives.
+
+The model is evaluated on A2 (main set) and A, before training and at the end of the pass;
+C is no longer evaluated. The end of the pass is the candidate model: there is no choice
+among checkpoints. The kernel is `kaggle/train_final`, the script of the pilots with
+`FINAL = True`.
+
+### Rule, written before the run
+
+With d the paired difference new model minus current model (step 189 of source 2), nDCG@10,
+95% bootstrap interval over queries: the new model replaces the current one if d is
+positive on A2 and its interval on A is not entirely below 0. The rule is applied by
+`paper_radar.finetune.final_choice`. Step 0 of the new run must give back the base scores of
+the pilots on A2 and A.
+
+If the new model is retained, it is measured on LitSearch against the base and the current
+model; it is then the second candidate measured on that test, which weakens LitSearch as an
+untouched test. Otherwise the current model stays, with its LitSearch result.
