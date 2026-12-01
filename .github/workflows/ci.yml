@@ -24,8 +24,8 @@ jobs:
           version: "0.12.21"
           enable-cache: true
       - name: Install
-        # torch (group encode) is only needed for the local CPU checks.
-        run: uv sync --locked --all-groups --no-group encode
+        # torch (groups encode and train) is only needed for the local CPU checks.
+        run: uv sync --locked --all-groups --no-group encode --no-group train
       - name: Lint
         run: uv run ruff check .
       - name: Format

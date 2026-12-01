@@ -40,6 +40,12 @@ index = [
 spark = [
     "pyspark==4.2.1",
 ]
+# Fine-tuning (phase 7): the Kaggle kernel installs the same pins.
+train = [
+    "accelerate==1.16.0",
+    "datasets==5.2.0",
+    "sentence-transformers==6.3.0",
+]
 
 # torch comes from the CPU index: the local machine has no NVIDIA GPU.
 [[tool.uv.index]]
