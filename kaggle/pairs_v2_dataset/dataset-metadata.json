@@ -1,0 +1,7 @@
+{
+  "title": "paper-radar-pairs-v2",
+  "id": "KAGGLE_USERNAME/paper-radar-pairs-v2",
+  "subtitle": "Pilot training pairs of paper-radar, version 2",
+  "description": "Training pairs of the paper-radar fine-tuning pilot (https://github.com/N-Mehdi/paper-radar), version 2. pairs_source2_v2.jsonl: one search query per arXiv paper, written by ibm-granite/granite-4.1-3b from the abstract and kept by shape checks, a top-20 retrieval filter and a filter of queries that refer to the paper itself. pairs_source1_v2.jsonl: the same papers with their title as query. generated_v2.jsonl: every generated query with the reasons of rejection. a2.jsonl: validation queries written by HuggingFaceTB/SmolLM3-3B for papers of the validation pool. manifest.json gives the rules, counts and sha256. Titles come from the arXiv metadata.\n\nThank you to arXiv for use of its open access interoperability.",
+  "licenses": [{"name": "CC0-1.0"}]
+}
