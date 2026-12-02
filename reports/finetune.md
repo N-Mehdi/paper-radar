@@ -883,3 +883,26 @@ Resources: 189 training steps and two evaluations in 4,599 s (evaluations 491 s 
 so about 19 s per step against about 7 s in the pilot, with three documents per query and
 the titles); peak memory 14,425 and 13,785 MiB of 15,360 per T4; session of 4,831 s (about
 1 h 20 of the 2 T4).
+
+## Not published
+
+The kept model is not published on the Hub. The rule of section 7c (publish only if the
+model beats the base on SCIDOCS) was first replaced by a publication for reproducibility,
+with a model card showing the trade-off (LitSearch nDCG@10 +3.7 points [+2.0, +5.4], SCIDOCS
+-0.8 [-1.3, -0.2]). The upload failed on a network error of the Hub storage service
+(`xet-write-token`), and the decision was then not to publish.
+
+Consequences:
+
+- The weights exist only as the output of the Kaggle kernel `paper-radar-train-pilot-source2`
+  and its local copy (`best/`, `model.safetensors` sha256 `40ffd31f...50ae123b`). The model
+  is identified by its name, `paper-radar-bge-base-source2-step189`, and that sha256, which
+  stands for the revision in the collection metadata and in the encoder `/health`.
+- The encoder image takes the model source as a build argument: `base`
+  (`BAAI/bge-base-en-v1.5` from the Hub at its pinned commit), the default and the CI, or
+  `finetuned` (the local weights, checked by sha256 at build time and at start-up), for the
+  deployment of this project.
+- `kaggle/encode_corpus` reads the weights from the attached output of
+  `paper-radar-train-pilot-source2` and checks their sha256.
+- Anyone else can run the stack with the base model, or train the model again with the
+  kernels (README).

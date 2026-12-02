@@ -24,7 +24,7 @@ The Airflow DAG `paper_radar_daily` runs at 08:00 UTC and handles the previous U
    view `papers_latest` leaves it out. Rows are kept. A later record with a newer
    `update_date` lists the paper again.
 4. `index_qdrant`: every paper with a `papers` row updated after the `synced_until` of the
-   collection `arxiv` (kept in its Qdrant metadata) is applied. A new or changed text gets a
+   collection behind the alias `arxiv_search` (kept in its Qdrant metadata) is applied. A new or changed text gets a
    dense vector from the encoder service and a BM25 sparse vector from fastembed; an
    unchanged text (same `text_sha256` in the payload) gets its payload only; a paper no longer
    in `papers_latest` is removed. `synced_until` moves only when every write succeeded.
@@ -41,11 +41,13 @@ Since `index_qdrant` starts from `synced_until`, a failed day is applied by the 
 ### Encoder service
 
 The compose service `encoder` (`paper_radar.encoder_service`, FastAPI, CPU, float32) holds
-`BAAI/bge-base-en-v1.5` at its pinned revision, inside the image. `POST /embed` takes
+its model inside the image, chosen at build time (see [Model weights](#model-weights)).
+`POST /embed` takes
 `{"texts": [...], "kind": "document" | "query"}` (at most 256 texts) and returns unit
 vectors in input order. Documents are encoded as given and must be built with
 `paper_radar.text.normalize.document_text`; queries are normalized and get the bge
-instruction. `GET /health` returns the model, its revision and the sha256 of the text code.
+instruction. `GET /health` returns the source, the model, its revision and the sha256 of the
+text code.
 `docker/encoder/requirements.txt` is exported from `uv.lock` (groups `encode` and
 `encoder`); CI checks that it matches. Throughput and the first run are in
 [reports/daily_index.md](reports/daily_index.md). Local commands that call the service need
@@ -75,9 +77,13 @@ uv run python -m paper_radar.analysis.tokenization_report
 
 The corpus is `papers_latest`, exported to Parquet (one row group of 100,000 papers per
 shard) and uploaded as the private Kaggle dataset `paper-radar-corpus`. The kernel
-`kaggle/encode_corpus` encodes it with `BAAI/bge-base-en-v1.5` on two T4 GPUs and writes
-float32 L2-normalized vectors, the arXiv ids in the same order and a manifest per shard.
-The Qdrant collection `arxiv` holds one point per paper:
+`kaggle/encode_corpus` encodes it on two T4 GPUs with the model source set by its constant
+`MODEL_SOURCE` and writes float32 L2-normalized vectors, the arXiv ids in the same order and
+a manifest per shard.
+Searches and the daily sync use the alias `arxiv_search`. A rebuild goes into a new
+collection, and `paper_radar.index.switch` moves the alias to it once its checks pass; the
+previous collection is kept. The collection `arxiv` (phase 4) holds the vectors of the base
+model. Each collection holds one point per paper:
 
 - `dense`: 768 float32 dimensions, cosine, HNSW `m=16`, `ef_construct=100`;
 - `bm25`: sparse vectors from fastembed `Qdrant/bm25` (`k=1.2`, `b=0.75`, English Snowball
@@ -93,13 +99,13 @@ arXiv dev set. Results are in [reports/indexing.md](reports/indexing.md).
 uv sync --all-groups
 # Export and encoding (phase 4a)
 uv run --env-file .env python -m paper_radar.embed.export
-cd /tmp && kaggle kernels output <user>/paper-radar-encode-corpus -p <repo>/data --page-size 200
-# BM25 option on the dev set, build, checks, CPU against GPU vectors, latency
-uv run --env-file .env python -m paper_radar.eval.bm25_choice
-uv run --env-file .env python -m paper_radar.index.build
-uv run --env-file .env python -m paper_radar.index.checks
+cd /tmp && kaggle kernels output <user>/paper-radar-encode-corpus -p <repo>/data/encode_index --page-size 200
+# CPU against GPU vectors, build into a new collection, checks, alias, latency
 uv run python -m paper_radar.embed.consistency
-uv run --env-file .env python -m paper_radar.index.latency
+uv run --env-file .env python -m paper_radar.index.build --collection <name>
+uv run --env-file .env python -m paper_radar.index.checks --collection <name>
+uv run --env-file .env python -m paper_radar.index.switch --collection <name>
+uv run --env-file .env python -m paper_radar.index.latency --collection <name>
 ```
 
 `kernels output` lists 20 files per page by default, so `--page-size 200` is needed to get
@@ -149,6 +155,46 @@ The Kaggle script `kaggle/gen_benchmark` measures the two candidate query genera
 (throughput, non-finite logits, retention by format) on 2,000 training papers, and
 `kaggle/gen_pairs` writes the pilot pairs (100,000 synthetic queries kept with Granite, the
 same papers with their title) and the queries of validation A2 with SmolLM3.
+
+## Model weights
+
+The fine-tuned model of this project (`paper-radar-bge-base-source2-step189`, the retained
+checkpoint of the source 2 pilot, [reports/finetune.md](reports/finetune.md)) is not
+published. Its weights are the `best/` directory of the output of the Kaggle kernel
+`paper-radar-train-pilot-source2`; `paper_radar.embedding_model` identifies the model by its
+name and the sha256 of `model.safetensors`, which every loader checks. A collection records
+the model of its vectors, and the daily sync writes only when the encoder serves the same.
+
+Two sources, chosen with `ENCODER_MODEL_SOURCE` for the encoder image and `MODEL_SOURCE` in
+`kaggle/encode_corpus`:
+
+- `base`: `BAAI/bge-base-en-v1.5` from the Hub at its pinned commit. The default, and what
+  the CI builds.
+- `finetuned`: the local weights. The image takes them as an extra build context and
+  checks their sha256.
+
+Run the stack with the base model: keep the default, encode the corpus with
+`MODEL_SOURCE = "base"` (version 1 of `paper-radar-encode-corpus`), then build a collection
+and move the alias to it (section Indexing).
+
+```bash
+docker compose up -d --build
+```
+
+Train the model again: run the kernels in order, each on the pushed code, with the inputs
+listed in its `kernel-metadata.json`: `kaggle/gen_pairs` (queries with Granite), the dataset
+`kaggle/pairs_v2_dataset` (version 2 of the pairs, built by
+`paper_radar.finetune.pairs_v2`), then `kaggle/train_pilot_source2`. The kept model is
+`train_pilot/source2/best` of its output; training in fp16 on other hardware may not give
+the same sha256, so update `INDEX_MODEL_SHA256` after checking the run. Then serve it:
+
+```bash
+cd /tmp && kaggle kernels output <user>/paper-radar-train-pilot-source2 -p <repo>/data/train_pilot_source2 --page-size 200
+# in .env
+ENCODER_MODEL_SOURCE=finetuned
+ENCODER_WEIGHTS_DIR=./data/train_pilot_source2/train_pilot/source2/best
+docker compose up -d --build encoder
+```
 
 ## Local maintenance
 
