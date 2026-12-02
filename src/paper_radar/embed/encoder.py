@@ -6,11 +6,19 @@ transformers are imported on call, so the module loads without the encode group.
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import numpy as np
 
-from paper_radar.embed.shards import batches_by_tokens
+from paper_radar.embed.shards import batches_by_tokens, file_sha256
+from paper_radar.embedding_model import (
+    INDEX_MODEL_DIR,
+    INDEX_MODEL_FILE,
+    INDEX_MODEL_SHA256,
+    MODEL_ID,
+    MODEL_REVISION,
+)
 
 TOKEN_BUDGET = 65536
 MAX_BATCH = 512
@@ -25,6 +33,30 @@ def load_model(model_name: str, revision: str | None, device: str) -> tuple[Any,
     if device.startswith("cuda"):
         model = model.half()
     return tokenizer, model.to(device).eval()
+
+
+def check_index_model(directory: Path) -> None:
+    """Raise unless directory holds the pinned weights of the fine-tuned model."""
+    found = file_sha256(Path(directory) / INDEX_MODEL_FILE)
+    if found != INDEX_MODEL_SHA256:
+        raise RuntimeError(f"index model sha256 {found}, expected {INDEX_MODEL_SHA256}")
+
+
+def load_index_model(device: str, directory: Path = INDEX_MODEL_DIR) -> tuple[Any, Any]:
+    """(tokenizer, model) of the fine-tuned model from a local directory, after the sha256
+    check."""
+    check_index_model(directory)
+    return load_model(str(directory), None, device)
+
+
+def load_source(source: str, device: str, directory: Path = INDEX_MODEL_DIR) -> tuple[Any, Any]:
+    """(tokenizer, model) of a source of paper_radar.embedding_model: base from the Hub at
+    its pinned commit, finetuned from directory."""
+    if source == "base":
+        return load_model(MODEL_ID, MODEL_REVISION, device)
+    if source == "finetuned":
+        return load_index_model(device, directory)
+    raise ValueError(f"unknown model source {source}")
 
 
 def compute_dtype(device: str) -> str:

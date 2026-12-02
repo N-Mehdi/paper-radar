@@ -17,7 +17,7 @@ from typing import Any
 
 from paper_radar.embed import shards
 from paper_radar.embed.export import DEFAULT_DIR, EXPORT_FILE
-from paper_radar.embedding_model import MODEL_ID, MODEL_REVISION
+from paper_radar.embedding_model import identity
 
 # Compared with the /health answer of the encoder service.
 ENCODER_KEYS = ("model", "revision", "text_code_sha256", "dim")
@@ -42,13 +42,17 @@ def write(client: Any, collection: str, values: dict[str, Any]) -> None:
     client.update_collection(collection, metadata=values)
 
 
-def initial_state(build: dict[str, Any], export: dict[str, Any]) -> dict[str, Any]:
-    """State of a collection built from an export, with the local code and packages."""
+def initial_state(
+    build: dict[str, Any], export: dict[str, Any], source: str = "base"
+) -> dict[str, Any]:
+    """State of a collection built from an export with vectors of the given model source,
+    with the local code and packages."""
     if not export.get("last_updated_at"):
         raise ValueError("export.json has no last_updated_at")
+    model, revision = identity(source)
     return {
-        "model": MODEL_ID,
-        "revision": MODEL_REVISION,
+        "model": model,
+        "revision": revision,
         "text_code_sha256": shards.text_code_sha256(SRC_DIR),
         "dim": shards.EMBEDDING_DIM,
         "bm25": build["bm25"],

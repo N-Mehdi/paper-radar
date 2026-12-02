@@ -1,4 +1,4 @@
-"""Encoder service: bge vectors over HTTP, for the daily indexing and later for the API.
+"""Encoder service: vectors over HTTP, for the daily indexing and the API.
 
 POST /embed takes up to MAX_TEXTS texts and a kind:
 
@@ -9,11 +9,15 @@ POST /embed takes up to MAX_TEXTS texts and a kind:
 
 Vectors are float32, L2-normalized, in input order. GET /health reports the model, its
 revision and the sha256 of the text code, which the indexing task compares with the
-collection metadata. The model runs on CPU in float32, one request at a time.
+collection metadata. ENCODER_MODEL_SOURCE (environment, set by the image) picks the model:
+base (bge-base from the Hub cache, the default) or finetuned (local weights in
+INDEX_MODEL_DIR, checked by sha256 at start-up). It runs on CPU in float32, one request at a
+time.
 """
 
 from __future__ import annotations
 
+import os
 import threading
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
@@ -26,7 +30,7 @@ from pydantic import BaseModel, Field
 
 import paper_radar
 from paper_radar.embed import encoder, shards
-from paper_radar.embedding_model import MODEL_ID, MODEL_REVISION, QUERY_INSTRUCTION
+from paper_radar.embedding_model import INDEX_MODEL_DIR, QUERY_INSTRUCTION, identity
 from paper_radar.text.normalize import normalize_text
 
 MAX_TEXTS = 256
@@ -59,8 +63,16 @@ def prepare(texts: list[str], kind: str) -> list[str]:
     return prepared
 
 
+def model_source() -> str:
+    return os.environ.get("ENCODER_MODEL_SOURCE", "base")
+
+
+def model_dir() -> Path:
+    return Path(os.environ.get("INDEX_MODEL_DIR", str(INDEX_MODEL_DIR)))
+
+
 def default_loader() -> tuple[Any, Any]:
-    return encoder.load_model(MODEL_ID, MODEL_REVISION, DEVICE)
+    return encoder.load_source(model_source(), DEVICE, model_dir())
 
 
 def torch_threads() -> int:
@@ -70,10 +82,12 @@ def torch_threads() -> int:
 
 
 def health_values() -> dict[str, Any]:
+    model, revision = identity(model_source())
     return {
         "status": "ok",
-        "model": MODEL_ID,
-        "revision": MODEL_REVISION,
+        "source": model_source(),
+        "model": model,
+        "revision": revision,
         "text_code_sha256": shards.text_code_sha256(SRC_DIR),
         "dim": shards.EMBEDDING_DIM,
         "device": DEVICE,
@@ -118,8 +132,8 @@ def create_app(loader: Callable[[], tuple[Any, Any]] = default_loader) -> FastAP
                 max_batch=MAX_BATCH,
             )
         return EmbedResponse(
-            model=MODEL_ID,
-            revision=MODEL_REVISION,
+            model=state["health"]["model"],
+            revision=state["health"]["revision"],
             dim=int(vectors.shape[1]),
             vectors=vectors.tolist(),
         )

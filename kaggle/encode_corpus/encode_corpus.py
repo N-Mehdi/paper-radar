@@ -1,9 +1,13 @@
-"""Encode the paper-radar corpus with bge-base-en-v1.5 on Kaggle (GPU T4 x2).
+"""Encode the paper-radar corpus with the index model on Kaggle (GPU T4 x2).
 
 The script clones paper-radar from GitHub (main) and reads the corpus export from the
-private dataset paper-radar-corpus. Each GPU runs one process and encodes the shards
-i % 2 == rank, one Parquet row group per shard. Vectors are float32 and L2-normalized,
-written as embeddings/shard_XXXXX.{npy,ids.txt,json}, and the manifest is written last.
+private dataset paper-radar-corpus. MODEL_SOURCE picks a source of
+paper_radar.embedding_model: finetuned reads the weights in the attached output of
+paper-radar-train-pilot-source2 and checks their sha256; base loads bge-base from the Hub
+at its pinned commit (version 1 of this kernel, phase 4).
+Each GPU runs one process and encodes the shards i % 2 == rank, one Parquet row group per
+shard. Vectors are float32 and L2-normalized, written as
+embeddings/shard_XXXXX.{npy,ids.txt,json}, and the manifest is written last.
 
 On a rerun, a shard whose manifest and checksums match is not recomputed. It is looked up
 in /kaggle/working first, then in the attached inputs, where a previous output can be
@@ -25,7 +29,6 @@ import numpy as np
 import pyarrow.parquet as pq
 import torch
 import torch.nn.functional as F
-from transformers import AutoModel, AutoTokenizer
 
 REPO = "https://github.com/N-Mehdi/paper-radar.git"
 DATASET = "paper-radar-corpus, version 1"
@@ -34,6 +37,7 @@ EXPORT_FILE = "export.json"
 TOKEN_BUDGET = 65536
 MAX_BATCH = 512
 QUERY_BATCH = 512
+MODEL_SOURCE = "finetuned"
 
 
 @dataclass
@@ -45,6 +49,7 @@ class Settings:
     devices: list
     commit: str
     src_dir: Path
+    model_dir: Path | None
     time_budget_seconds: float = 10 * 3600
     query_limit: int | None = None
     min_devices: int = 2
@@ -70,13 +75,14 @@ def clone_repository():
 
 def run_values(settings):
     from paper_radar.embed import shards
-    from paper_radar.embedding_model import MODEL_ID, MODEL_REVISION
+    from paper_radar.embedding_model import identity
     from paper_radar.eval import arxiv_dev
 
+    model, revision = identity(MODEL_SOURCE)
     return {
         "corpus_sha256": settings.export["sha256"],
-        "model": MODEL_ID,
-        "revision": MODEL_REVISION,
+        "model": model,
+        "revision": revision,
         "max_length": arxiv_dev.DOCUMENT_MAX_TOKENS,
         "text_code_sha256": shards.text_code_sha256(settings.src_dir),
         "dim": shards.EMBEDDING_DIM,
@@ -177,14 +183,12 @@ def write_output(settings, run, prefix_paths, ids, vectors, extra, device):
     shards.write_manifest(manifest_path, manifest)
 
 
-def load_model(device):
-    from paper_radar.embedding_model import MODEL_ID, MODEL_REVISION
+def load_model(model_dir, device):
+    from paper_radar.embed import encoder
 
-    tokenizer = AutoTokenizer.from_pretrained(MODEL_ID, revision=MODEL_REVISION)
-    model = AutoModel.from_pretrained(MODEL_ID, revision=MODEL_REVISION)
-    if device.startswith("cuda"):
-        model = model.half()
-    return tokenizer, model.to(device).eval()
+    if MODEL_SOURCE == "finetuned":
+        return encoder.load_source(MODEL_SOURCE, device, model_dir)
+    return encoder.load_source(MODEL_SOURCE, device)
 
 
 def encode_queries(settings, run, tokenizer, model, device):
@@ -228,7 +232,7 @@ def worker(rank, settings, run, assignments):
     from paper_radar.text.normalize import document_text
 
     device = settings.devices[rank]
-    tokenizer, model = load_model(device)
+    tokenizer, model = load_model(settings.model_dir, device)
     if rank == 0:
         encode_queries(settings, run, tokenizer, model, device)
     parquet = pq.ParquetFile(settings.corpus)
@@ -328,6 +332,10 @@ def find_one(pattern):
     return Path(matches[0])
 
 
+def finetuned_model_dir():
+    return find_one("/kaggle/input/**/train_pilot/source2/best/model.safetensors").parent
+
+
 def main():
     clone_dir, commit = clone_repository()
     count = torch.cuda.device_count()
@@ -349,10 +357,12 @@ def main():
         devices=devices,
         commit=commit,
         src_dir=clone_dir / "src",
+        model_dir=finetuned_model_dir() if MODEL_SOURCE == "finetuned" else None,
     )
     if len(devices) < settings.min_devices:
         raise RuntimeError(f"expected {settings.min_devices} GPUs, found {len(devices)}")
     log(f"commit {commit}, {DATASET}, {export['rows']} rows, devices {devices}")
+    log(f"model source {MODEL_SOURCE}, {settings.model_dir}")
     run(settings)
 
 

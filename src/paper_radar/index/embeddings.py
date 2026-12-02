@@ -1,4 +1,8 @@
-"""Checks and reads the embedding shards written by kaggle/encode_corpus."""
+"""Checks and reads the embedding shards written by kaggle/encode_corpus.
+
+The model of the vectors is read from run.json and must be one of the sources of
+paper_radar.embedding_model; every shard must carry the same.
+"""
 
 from __future__ import annotations
 
@@ -9,19 +13,22 @@ import numpy as np
 import pyarrow.parquet as pq
 
 from paper_radar.embed import shards
-from paper_radar.embedding_model import MODEL_ID, MODEL_REVISION
+from paper_radar.embedding_model import identity, source_of
 from paper_radar.eval import arxiv_dev
 
+# Vectors of the index model (phase 4 kept the base model vectors in data/embeddings).
+DEFAULT_DIR = Path("data/encode_index/embeddings")
 RUN_FILE = "run.json"
 DEV_QUERIES = "dev_queries"
 
 
-def expected_run(export: dict[str, Any], src_dir: Path) -> dict[str, Any]:
-    """Values every manifest must carry, computed from the local code and export."""
+def expected_run(export: dict[str, Any], src_dir: Path, source: str) -> dict[str, Any]:
+    """Values every manifest must carry, computed from the local code, export and source."""
+    model, revision = identity(source)
     return {
         "corpus_sha256": export["sha256"],
-        "model": MODEL_ID,
-        "revision": MODEL_REVISION,
+        "model": model,
+        "revision": revision,
         "max_length": arxiv_dev.DOCUMENT_MAX_TOKENS,
         "text_code_sha256": shards.text_code_sha256(src_dir),
         "dim": shards.EMBEDDING_DIM,
@@ -38,7 +45,10 @@ def verify(directory: Path, corpus: Path, export: dict[str, Any], src_dir: Path)
     run = shards.read_manifest(directory / RUN_FILE)
     if run is None:
         return {"problems": ["no run.json"]}
-    expected = expected_run(export, src_dir)
+    source = source_of(run.get("model"), run.get("revision"))
+    if source is None:
+        return {"problems": ["run.json model is not a known source"]}
+    expected = expected_run(export, src_dir, source)
     if run.get("status") != "complete":
         problems.append("run status is " + str(run.get("status")))
     for key in shards.RUN_KEYS:
@@ -76,6 +86,9 @@ def verify(directory: Path, corpus: Path, export: dict[str, Any], src_dir: Path)
         problems.append("no dev query vectors")
     return {
         "problems": problems,
+        "source": source,
+        "model": expected["model"],
+        "revision": expected["revision"],
         "shards": len(rows_per_shard),
         "rows": rows,
         "norm_min": norm_min,

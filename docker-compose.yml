@@ -97,12 +97,19 @@ services:
     restart: unless-stopped
 
   # Creates the Airflow metadata database on the shared server when missing.
-  # bge encoder over HTTP (paper_radar.encoder_service), CPU, weights in the image.
+  # Encoder over HTTP (paper_radar.encoder_service), CPU, weights in the image.
+  # ENCODER_MODEL_SOURCE: base (bge-base from the Hub, the default) or finetuned, with
+  # ENCODER_WEIGHTS_DIR the local directory of the fine-tuned weights (not published).
   encoder:
     build:
       context: .
       dockerfile: docker/encoder/Dockerfile
-    image: paper-radar-encoder:0.1.0
+      args:
+        MODEL_SOURCE: ${ENCODER_MODEL_SOURCE:-base}
+      additional_contexts:
+        # Read only by the finetuned stage; the default is any existing directory.
+        finetuned_weights: ${ENCODER_WEIGHTS_DIR:-./docker/encoder}
+    image: paper-radar-encoder:0.2.0-${ENCODER_MODEL_SOURCE:-base}
     ports:
       - "127.0.0.1:8001:8000"
     healthcheck:

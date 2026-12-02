@@ -1,7 +1,10 @@
 """CPU against Kaggle GPU: 200 corpus documents, drawn with a fixed seed, encoded again on
 the local CPU in float32 and compared with the Kaggle vectors (float16 compute).
 
-Each cosine similarity must exceed 0.999. Needs the encode group (torch CPU, transformers).
+The model is the one named in the run.json of the Kaggle output (a source of
+paper_radar.embedding_model; the fine-tuned weights are read from --model-dir and checked by
+sha256). Each cosine similarity must exceed 0.999. Needs the encode
+group (torch CPU, transformers).
 """
 
 from __future__ import annotations
@@ -20,7 +23,7 @@ import pyarrow.parquet as pq
 
 from paper_radar.embed import shards
 from paper_radar.embed.export import CORPUS_FILE, DEFAULT_DIR, EXPORT_FILE
-from paper_radar.embedding_model import MODEL_ID, MODEL_REVISION
+from paper_radar.embedding_model import INDEX_MODEL_DIR, source_of
 from paper_radar.eval import arxiv_dev
 from paper_radar.text.normalize import document_text
 
@@ -28,8 +31,9 @@ SEED = 20261130
 COUNT = 200
 THRESHOLD = 0.999
 BATCH = 8
-REPORT = Path("reports/embedding_consistency.json")
-EMBEDDINGS_DIR = Path("data/embeddings")
+# Phase 4 (base model): reports/embedding_consistency.json and data/embeddings.
+REPORT = Path("reports/embedding_consistency_finetuned.json")
+EMBEDDINGS_DIR = Path("data/encode_index/embeddings")
 
 
 def sample_positions(total: int, count: int = COUNT, seed: int = SEED) -> list[int]:
@@ -91,13 +95,13 @@ def gpu_settings(directory: Path, positions: list[int], shard_size: int) -> dict
     return {"gpu_compute_dtype": sorted(dtypes), "gpu_device": sorted(devices)}
 
 
-def cpu_vectors(texts: list[str]) -> np.ndarray:
+def cpu_vectors(texts: list[str], source: str, model_dir: Path) -> np.ndarray:
     import torch
     import torch.nn.functional as F
-    from transformers import AutoModel, AutoTokenizer
 
-    tokenizer = AutoTokenizer.from_pretrained(MODEL_ID, revision=MODEL_REVISION)
-    model = AutoModel.from_pretrained(MODEL_ID, revision=MODEL_REVISION).eval()
+    from paper_radar.embed import encoder
+
+    tokenizer, model = encoder.load_source(source, "cpu", model_dir)
     parts = []
     for start in range(0, len(texts), BATCH):
         batch = tokenizer(
@@ -137,9 +141,14 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Compare CPU and Kaggle GPU embeddings.")
     parser.add_argument("--corpus-dir", type=Path, default=DEFAULT_DIR)
     parser.add_argument("--embeddings", type=Path, default=EMBEDDINGS_DIR)
+    parser.add_argument("--model-dir", type=Path, default=INDEX_MODEL_DIR)
     parser.add_argument("--report", type=Path, default=REPORT)
     args = parser.parse_args(argv)
 
+    run = shards.read_manifest(args.embeddings / "run.json") or {}
+    source = source_of(run.get("model"), run.get("revision"))
+    if source is None:
+        raise RuntimeError("run.json model is not a known source")
     export = json.loads((args.corpus_dir / EXPORT_FILE).read_text(encoding="utf-8"))
     positions = sample_positions(export["rows"])
     ids, texts = read_documents(args.corpus_dir / CORPUS_FILE, positions, export["shard_size"])
@@ -147,10 +156,13 @@ def main(argv: list[str] | None = None) -> None:
     if ids != gpu_ids:
         raise RuntimeError("corpus and shard ids differ at the sampled positions")
     started = time.time()
-    cpu = cpu_vectors(texts)
+    cpu = cpu_vectors(texts, source, args.model_dir)
     result = compare(gpu, cpu)
     result.update(
         {
+            "source": source,
+            "model": run["model"],
+            "revision": run["revision"],
             "seed": SEED,
             "threshold": THRESHOLD,
             "corpus_sha256": export["sha256"],
