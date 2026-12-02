@@ -1,4 +1,4 @@
-"""Search latency on the arxiv collection: dense, BM25 and hybrid RRF (k=60), top 10.
+"""Search latency on a collection (named, not the alias): dense, BM25 and hybrid RRF (k=60), top 10.
 
 For each mode, Qdrant is stopped, the page cache of its storage files is dropped from a
 throwaway container on the same volume (dd iflag=nocache, which calls posix_fadvise
@@ -27,7 +27,7 @@ import pyarrow.parquet as pq
 
 from paper_radar.embed.export import CORPUS_FILE, DEFAULT_DIR
 from paper_radar.eval import arxiv_dev, metrics
-from paper_radar.index import bm25, embeddings, store
+from paper_radar.index import bm25, build, embeddings, store
 
 SEED = 20261201
 SAMPLE = 1000
@@ -164,19 +164,20 @@ def build_requests(
 def main(argv: list[str] | None = None) -> None:
     from paper_radar.config import load_settings
 
-    parser = argparse.ArgumentParser(description="Measure search latency on arxiv.")
+    parser = argparse.ArgumentParser(description="Measure search latency on a collection.")
     parser.add_argument("--corpus-dir", type=Path, default=DEFAULT_DIR)
-    parser.add_argument("--embeddings", type=Path, default=Path("data/embeddings"))
-    parser.add_argument("--collection", default=store.COLLECTION)
-    parser.add_argument("--build-report", type=Path, default=Path("reports/indexing_build.json"))
+    parser.add_argument("--embeddings", type=Path, default=embeddings.DEFAULT_DIR)
+    # The storage directory is named after the collection, not after an alias.
+    parser.add_argument("--collection", required=True)
+    parser.add_argument("--build-report", type=Path, default=build.REPORT)
     parser.add_argument("--report", type=Path, default=REPORT)
     args = parser.parse_args(argv)
 
-    build = json.loads(args.build_report.read_text(encoding="utf-8"))
-    option = build["bm25"]
+    built = json.loads(args.build_report.read_text(encoding="utf-8"))
+    option = built["bm25"]
     url = load_settings().qdrant_url
     requests, encode_seconds = build_requests(
-        args.embeddings, args.corpus_dir / CORPUS_FILE, option, build.get("avg_len") or 256.0
+        args.embeddings, args.corpus_dir / CORPUS_FILE, option, built.get("avg_len") or 256.0
     )
     report: dict[str, Any] = {
         "machine": machine(),

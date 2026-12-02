@@ -16,9 +16,10 @@ import pyarrow.parquet as pq
 
 from paper_radar.embed.export import CORPUS_FILE, DEFAULT_DIR
 from paper_radar.eval import arxiv_dev, metrics
-from paper_radar.index import bm25, embeddings, store
+from paper_radar.index import bm25, build, embeddings, store
 
-REPORT = Path("reports/indexing_checks.json")
+# Phase 4 (base model, collection arxiv): reports/indexing_checks.json.
+REPORT = Path("reports/indexing_checks_finetuned.json")
 SCROLL_PAGE = 10000
 TOP_K = 10
 
@@ -89,26 +90,27 @@ def self_retrieval(
 def main(argv: list[str] | None = None) -> None:
     from paper_radar.config import load_settings
 
-    parser = argparse.ArgumentParser(description="Check the Qdrant collection arxiv.")
+    parser = argparse.ArgumentParser(description="Check a Qdrant collection after its build.")
     parser.add_argument("--corpus-dir", type=Path, default=DEFAULT_DIR)
-    parser.add_argument("--embeddings", type=Path, default=Path("data/embeddings"))
-    parser.add_argument("--collection", default=store.COLLECTION)
-    parser.add_argument("--build-report", type=Path, default=Path("reports/indexing_build.json"))
+    parser.add_argument("--embeddings", type=Path, default=embeddings.DEFAULT_DIR)
+    parser.add_argument("--collection", required=True)
+    parser.add_argument("--build-report", type=Path, default=build.REPORT)
     parser.add_argument("--report", type=Path, default=REPORT)
     args = parser.parse_args(argv)
 
-    build = json.loads(args.build_report.read_text(encoding="utf-8"))
+    built = json.loads(args.build_report.read_text(encoding="utf-8"))
     corpus = args.corpus_dir / CORPUS_FILE
     client = store.connect(load_settings().qdrant_url)
     report = {
+        "collection": args.collection,
         "ids": id_check(client, args.collection, corpus),
         "self_retrieval": self_retrieval(
             client,
             args.collection,
-            build["bm25"],
+            built["bm25"],
             args.embeddings,
             corpus,
-            build.get("avg_len") or 256.0,
+            built.get("avg_len") or 256.0,
         ),
     }
     args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

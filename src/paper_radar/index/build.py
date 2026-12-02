@@ -1,8 +1,10 @@
-"""Load the corpus and its Kaggle embeddings into the Qdrant collection arxiv.
+"""Load the corpus and its Kaggle embeddings into a new Qdrant collection.
 
 The embedding output is checked first (manifests, checksums, ids against the export). Points
 are streamed shard by shard; --start-shard resumes after an interruption, since point ids are
-stable and an upsert overwrites. HNSW is built once every shard is in.
+stable and an upsert overwrites. HNSW is built once every shard is in. The collection is
+named explicitly and must not exist; searches and the daily sync reach it through the alias
+store.COLLECTION once it has passed its checks (paper_radar.index.switch).
 """
 
 from __future__ import annotations
@@ -22,7 +24,8 @@ from paper_radar.embed.export import CORPUS_FILE, DEFAULT_DIR, EXPORT_FILE
 from paper_radar.index import bm25, embeddings, state, store
 from paper_radar.text.normalize import document_text
 
-REPORT = Path("reports/indexing_build.json")
+# Phase 4 (base model, collection arxiv): reports/indexing_build.json.
+REPORT = Path("reports/indexing_build_finetuned.json")
 CHOICE = Path("reports/bm25_choice.json")
 COLUMNS = (
     "arxiv_id",
@@ -92,10 +95,10 @@ def shard_points(
 def main(argv: list[str] | None = None) -> None:
     from paper_radar.config import load_settings
 
-    parser = argparse.ArgumentParser(description="Build the Qdrant collection arxiv.")
+    parser = argparse.ArgumentParser(description="Build a new Qdrant collection.")
     parser.add_argument("--corpus-dir", type=Path, default=DEFAULT_DIR)
-    parser.add_argument("--embeddings", type=Path, default=Path("data/embeddings"))
-    parser.add_argument("--collection", default=store.COLLECTION)
+    parser.add_argument("--embeddings", type=Path, default=embeddings.DEFAULT_DIR)
+    parser.add_argument("--collection", required=True)
     parser.add_argument("--bm25", choices=bm25.OPTIONS, default=None)
     parser.add_argument("--start-shard", type=int, default=0)
     parser.add_argument("--report", type=Path, default=REPORT)
@@ -136,6 +139,8 @@ def main(argv: list[str] | None = None) -> None:
         print(f"avg_len {avg_len:.3f}", flush=True)
 
     client = store.connect(load_settings().qdrant_url)
+    if args.collection in store.alias_names(client):
+        raise SystemExit(f"{args.collection} is an alias; build into a collection name")
     if args.start_shard == 0:
         if client.collection_exists(args.collection):
             raise SystemExit(f"collection {args.collection} exists; resume with --start-shard")
@@ -176,7 +181,7 @@ def main(argv: list[str] | None = None) -> None:
     report["points"] = client.count(args.collection, exact=True).count
     args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     if option == "sparse":
-        state.write(client, args.collection, state.initial_state(report, export))
+        state.write(client, args.collection, state.initial_state(report, export, check["source"]))
     print(f"done: {report['points']} points, HNSW in {report['index_seconds']} s")
 
 

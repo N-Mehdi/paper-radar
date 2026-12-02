@@ -4,6 +4,10 @@ Point id: UUID5 of the arxiv_id, so a reload overwrites the same points. Dense v
 float32, cosine, kept on disk (memory tier cold). Payload indexes are created before the
 upload, as the Qdrant documentation advises. HNSW (m=16, ef_construct=100) is built once the
 upload is done: indexing_threshold is 0 during the upload, then set back to the default.
+
+Searches and the daily sync use the alias COLLECTION. A rebuild goes into a new collection,
+and the alias is moved to it in one request once its checks pass; the previous collection
+is kept.
 """
 
 from __future__ import annotations
@@ -16,7 +20,8 @@ from paper_radar.config import PROJECT_URL
 from paper_radar.embed.shards import EMBEDDING_DIM
 from paper_radar.index import bm25
 
-COLLECTION = "arxiv"
+# Alias read and written by the daily sync and the searches.
+COLLECTION = "arxiv_search"
 DENSE = "dense"
 SPARSE = "bm25"
 TEXT_FIELD = "text"
@@ -87,6 +92,31 @@ def create_collection(client: Any, name: str, dense: bool, bm25_option: str | No
         client.create_payload_index(name, field, models.PayloadSchemaType.DATETIME)
     if bm25_option == "fulltext":
         client.create_payload_index(name, TEXT_FIELD, bm25.text_index_params())
+
+
+def alias_names(client: Any) -> dict[str, str]:
+    """alias -> collection."""
+    found = {}
+    for alias in client.get_aliases().aliases:
+        found[alias.alias_name] = alias.collection_name
+    return found
+
+
+def point_alias(client: Any, alias: str, collection: str) -> None:
+    """Point alias to collection, replacing its previous target in the same request."""
+    from qdrant_client import models
+
+    operations: list[Any] = []
+    if alias in alias_names(client):
+        operations.append(
+            models.DeleteAliasOperation(delete_alias=models.DeleteAlias(alias_name=alias))
+        )
+    operations.append(
+        models.CreateAliasOperation(
+            create_alias=models.CreateAlias(collection_name=collection, alias_name=alias)
+        )
+    )
+    client.update_collection_aliases(change_aliases_operations=operations)
 
 
 def start_indexing(client: Any, name: str) -> None:
