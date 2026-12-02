@@ -1,0 +1,70 @@
+{
+  "current": {
+    "run": "source2",
+    "step": 189
+  },
+  "new": {
+    "run": "final",
+    "step": 189
+  },
+  "base_check": {
+    "a2": {
+      "pilot": 0.9212,
+      "new_run": 0.9212,
+      "queries_changed": 0,
+      "within_tolerance": true
+    },
+    "a": {
+      "pilot": 0.46543,
+      "new_run": 0.46543,
+      "queries_changed": 0,
+      "within_tolerance": true
+    }
+  },
+  "bootstrap": "paired, 2000 resamples of queries, seed 0, 95% percentile interval",
+  "comparison": {
+    "a2": {
+      "queries": 1995,
+      "ndcg@10": {
+        "current": 0.95869,
+        "new": 0.95967,
+        "difference": {
+          "delta": 0.00097,
+          "ci_low": -0.00189,
+          "ci_high": 0.00353
+        }
+      },
+      "recall@100": {
+        "current": 0.99499,
+        "new": 0.99398,
+        "difference": {
+          "delta": -0.001,
+          "ci_low": -0.00301,
+          "ci_high": 0.001
+        }
+      }
+    },
+    "a": {
+      "queries": 5000,
+      "ndcg@10": {
+        "current": 0.51296,
+        "new": 0.50959,
+        "difference": {
+          "delta": -0.00337,
+          "ci_low": -0.00661,
+          "ci_high": -6e-05
+        }
+      },
+      "recall@100": {
+        "current": 0.7742,
+        "new": 0.7686,
+        "difference": {
+          "delta": -0.0056,
+          "ci_low": -0.0098,
+          "ci_high": -0.0014
+        }
+      }
+    }
+  },
+  "replaces_current": false
+}

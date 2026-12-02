@@ -821,6 +821,10 @@ remain debatable: "Conformal Prediction in Dynamic Biological Systems" for pair 
 the two multi-field non-Gaussianity papers of pair 80397, whose query asks about two-field
 inflation. Pairs 71104 and 92273 have no candidate left and get two unrelated papers.
 
+**Freeze accepted as it is.** The queries left without a candidate keep random negatives,
+as every query had in the pilot (in-batch negatives only), and the other 76% get hard
+negatives on top of the in-batch ones. This was decided on these counts, before training.
+
 ### Rule, written before the run
 
 With d the paired difference new model minus current model (step 189 of source 2), nDCG@10,
@@ -832,3 +836,50 @@ the pilots on A2 and A.
 If the new model is retained, it is measured on LitSearch against the base and the current
 model; it is then the second candidate measured on that test, which weakens LitSearch as an
 untouched test. Otherwise the current model stays, with its LitSearch result.
+
+### Results
+
+The run completed on Kaggle (`paper-radar-train-final`, version 1, commit `21c5109`, 2 T4,
+torch 2.11.0, transformers 5.20.2, Sentence Transformers 6.3.0), with the frozen negatives
+(sha256 `893b24f4...41441` checked by the kernel) and the sha256 of every output file
+checked after download. Step 0 gives back the base scores of the pilots on A2 and A, with
+identical per-query scores (0 queries changed out of 1,995 and 5,000).
+
+nDCG@10 / Recall@100:
+
+| Model | A2 | A |
+|---|---|---|
+| base (step 0) | 0.9212 / 0.9865 | 0.4654 / 0.7318 |
+| current (source 2, step 189) | 0.9587 / 0.9950 | 0.5130 / 0.7742 |
+| new (last run, step 189) | 0.9597 / 0.9940 | 0.5096 / 0.7686 |
+
+Paired differences, 95% bootstrap interval over queries (`reports/final_choice.json`):
+
+| Comparison | Set | nDCG@10 | Recall@100 |
+|---|---|---|---|
+| new minus base | A2 | +0.0385 [+0.0323, +0.0452] | +0.0075 [+0.0040, +0.0115] |
+| | A | +0.0442 [+0.0388, +0.0500] | +0.0368 [+0.0298, +0.0442] |
+| new minus current | A2 | +0.0010 [-0.0019, +0.0035] | -0.0010 [-0.0030, +0.0010] |
+| | A | -0.0034 [-0.0066, -0.00006] | -0.0056 [-0.0098, -0.0014] |
+
+**Decision under the written rule: the current model stays.** d on A2 is positive
+(+0.0010) but within noise, and the interval of d on A, [-0.0066, -0.00006], is entirely
+below 0, by a narrow margin. The new model is not measured on LitSearch, which therefore
+remains measured on a single candidate. The current model keeps its result of section 7c
+(LitSearch nDCG@10 0.4896 against 0.4529 for the base).
+
+Reading, without changing the decision:
+
+- The new model is clearly better than the base on both sets, by about as much as the
+  current model. The two changes together give no measurable gain on A2 and a small loss
+  on A.
+- The run changes two things at once, so the result does not say which change costs on A,
+  nor whether one of them would help alone.
+- The mean training loss over the pass (0.0097) is higher than that of the source 2 pilot
+  over its first pass (0.0054 on the first half, 0.0017 on the second): the hard negatives
+  make the task harder, as expected. The two figures do not cover the same steps.
+
+Resources: 189 training steps and two evaluations in 4,599 s (evaluations 491 s and 500 s,
+so about 19 s per step against about 7 s in the pilot, with three documents per query and
+the titles); peak memory 14,425 and 13,785 MiB of 15,360 per T4; session of 4,831 s (about
+1 h 20 of the 2 T4).
