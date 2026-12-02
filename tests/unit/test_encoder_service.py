@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from paper_radar.embedding_model import MODEL_ID, MODEL_REVISION, QUERY_INSTRUCTION
+from paper_radar.embedding_model import QUERY_INSTRUCTION, identity
 
 pytest.importorskip("fastapi")
 torch = pytest.importorskip("torch")
@@ -40,8 +40,8 @@ def service(tmp_path):
 
 def test_health_reports_the_pins(service):
     body = service.get("/health").json()
-    assert body["model"] == MODEL_ID
-    assert body["revision"] == MODEL_REVISION
+    assert body["source"] == encoder_service.model_source()
+    assert (body["model"], body["revision"]) == identity(body["source"])
     assert body["text_code_sha256"] == shards.text_code_sha256(encoder_service.SRC_DIR)
     assert body["dim"] == shards.EMBEDDING_DIM
     assert body["max_length"] == {"document": 512, "query": 64}

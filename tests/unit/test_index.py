@@ -123,7 +123,7 @@ def test_consistency_reads_gpu_settings_from_manifests(tmp_path):
     assert result == {"gpu_compute_dtype": ["float16"], "gpu_device": ["Tesla T4"]}
 
 
-def fake_output(tmp_path, rows=5, shard_size=2):
+def fake_output(tmp_path, rows=5, shard_size=2, source="finetuned"):
     ids = []
     for number in range(rows):
         ids.append(f"2601.{number:05d}")
@@ -135,7 +135,7 @@ def fake_output(tmp_path, rows=5, shard_size=2):
     info = {"sha256": shards.file_sha256(corpus), "rows": rows, "shard_size": shard_size}
     out = tmp_path / "embeddings"
     out.mkdir()
-    run = embeddings.expected_run(info, SRC)
+    run = embeddings.expected_run(info, SRC, source)
     sizes = shards.shard_rows(rows, shard_size)
     start = 0
     for index, size in enumerate(sizes):
@@ -168,6 +168,7 @@ def test_verify_accepts_a_complete_output(tmp_path):
     corpus, info, out = fake_output(tmp_path)
     result = embeddings.verify(out, corpus, info, SRC)
     assert result["problems"] == []
+    assert result["source"] == "finetuned"
     assert result["rows"] == 5
     assert result["shards"] == 3
     ids, vectors = embeddings.dev_queries(out)
@@ -179,11 +180,21 @@ def test_verify_rejects_damaged_or_foreign_output(tmp_path):
     corpus, info, out = fake_output(tmp_path)
     shards.write_ids(shards.ids_path(out, 1), ["2601.00003", "2601.00002"])
     run = json.loads((out / embeddings.RUN_FILE).read_text())
-    run["revision"] = "other"
+    run["max_length"] = 384
     run["status"] = "incomplete"
     shards.write_manifest(out / embeddings.RUN_FILE, run)
     problems = embeddings.verify(out, corpus, info, SRC)["problems"]
     assert "run status is incomplete" in problems
-    assert "run.json revision differs" in problems
+    assert "run.json max_length differs" in problems
     assert "shard 1: ids checksum differs" in problems
     assert "shard 1: ids differ from the corpus row group" in problems
+
+
+def test_verify_reads_the_model_source_from_the_run(tmp_path):
+    corpus, info, out = fake_output(tmp_path, source="base")
+    assert embeddings.verify(out, corpus, info, SRC)["source"] == "base"
+    run = json.loads((out / embeddings.RUN_FILE).read_text())
+    run["revision"] = "other"
+    shards.write_manifest(out / embeddings.RUN_FILE, run)
+    found = embeddings.verify(out, corpus, info, SRC)
+    assert found == {"problems": ["run.json model is not a known source"]}

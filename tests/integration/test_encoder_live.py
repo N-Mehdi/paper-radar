@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from paper_radar.embed import shards
-from paper_radar.embedding_model import MODEL_ID, MODEL_REVISION
+from paper_radar.embedding_model import identity
 from paper_radar.encoder_client import EncoderClient
 from paper_radar.index import state
 
@@ -25,8 +25,7 @@ def encoder():
 
 def test_health_matches_the_local_pins(encoder):
     health = encoder.health()
-    assert health["model"] == MODEL_ID
-    assert health["revision"] == MODEL_REVISION
+    assert (health["model"], health["revision"]) == identity(health["source"])
     assert health["text_code_sha256"] == shards.text_code_sha256(state.SRC_DIR)
     assert health["dim"] == shards.EMBEDDING_DIM
 
