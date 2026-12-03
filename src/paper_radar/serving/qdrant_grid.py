@@ -29,10 +29,9 @@ from paper_radar.serving import encoder_eval, sets
 REPORT = Path("reports/serving_qdrant.json")
 PER_QUERY = Path("data/serving/qdrant_per_query.json")
 PREFIX = "serving_"
-STORAGES = ("float32", "int8", "binary")
+STORAGES = store.STORAGES
 HNSW_EF = (64, 128)
 OVERSAMPLING = {"int8": 2.0, "binary": 3.0}
-INT8_QUANTILE = 0.99
 LIMIT = 100
 UPLOAD_BATCH = 256
 UPLOAD_PARALLEL = 4
@@ -57,29 +56,6 @@ FALLBACK = ("float32", 128)
 
 def collection_name(storage: str) -> str:
     return PREFIX + storage
-
-
-def quantization_config(storage: str) -> Any:
-    from qdrant_client import models
-
-    if storage == "float32":
-        return None
-    if storage == "int8":
-        return models.ScalarQuantization(
-            scalar=models.ScalarQuantizationConfig(
-                type=models.ScalarType.INT8,
-                quantile=INT8_QUANTILE,
-                memory=models.Memory.PINNED,
-            )
-        )
-    if storage == "binary":
-        return models.BinaryQuantization(
-            binary=models.BinaryQuantizationConfig(
-                encoding=models.BinaryQuantizationEncoding.ONE_BIT,
-                memory=models.Memory.PINNED,
-            )
-        )
-    raise ValueError(f"unknown storage {storage}")
 
 
 def search_params(storage: str | None, hnsw_ef: int | None) -> Any:
@@ -113,7 +89,7 @@ def create(client: Any, name: str, storage: str) -> None:
         },
         hnsw_config=models.HnswConfigDiff(m=store.HNSW_M, ef_construct=store.HNSW_EF_CONSTRUCT),
         optimizers_config=models.OptimizersConfigDiff(indexing_threshold=0),
-        quantization_config=quantization_config(storage),
+        quantization_config=store.quantization_config(storage),
     )
 
 
@@ -339,7 +315,7 @@ def main(argv: list[str] | None = None) -> None:
             "queries": len(gold_ids),
             "corpus": str(args.corpus_dir / CORPUS_FILE),
             "oversampling": OVERSAMPLING,
-            "int8_quantile": INT8_QUANTILE,
+            "int8_quantile": store.INT8_QUANTILE,
             "limit": LIMIT,
             "vectors_in_ram_bytes": ram,
             "collections": collections,

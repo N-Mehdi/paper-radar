@@ -3,7 +3,8 @@
 The embedding output is checked first (manifests, checksums, ids against the export). Points
 are streamed shard by shard; --start-shard resumes after an interruption, since point ids are
 stable and an upsert overwrites. HNSW is built once every shard is in. The collection is
-named explicitly and must not exist; searches and the daily sync reach it through the alias
+named explicitly and must not exist; its dense vectors are stored as production sets them
+(paper_radar.serving.production.STORAGE). Searches and the daily sync reach it through the alias
 store.COLLECTION once it has passed its checks (paper_radar.index.switch).
 """
 
@@ -22,6 +23,7 @@ import pyarrow.parquet as pq
 from paper_radar.embed import shards
 from paper_radar.embed.export import CORPUS_FILE, DEFAULT_DIR, EXPORT_FILE
 from paper_radar.index import bm25, embeddings, state, store
+from paper_radar.serving import production
 from paper_radar.text.normalize import document_text
 
 # Phase 4 (base model, collection arxiv): reports/indexing_build.json.
@@ -144,7 +146,9 @@ def main(argv: list[str] | None = None) -> None:
     if args.start_shard == 0:
         if client.collection_exists(args.collection):
             raise SystemExit(f"collection {args.collection} exists; resume with --start-shard")
-        store.create_collection(client, args.collection, dense=True, bm25_option=option)
+        store.create_collection(
+            client, args.collection, dense=True, bm25_option=option, storage=production.STORAGE
+        )
     model = bm25.load_sparse_model(avg_len) if option == "sparse" else None
     upload_started = time.time()
     for index in range(args.start_shard, shard_total):

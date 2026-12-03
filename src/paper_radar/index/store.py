@@ -1,9 +1,11 @@
 """Qdrant collection layout for paper-radar.
 
 Point id: UUID5 of the arxiv_id, so a reload overwrites the same points. Dense vectors are
-float32, cosine, kept on disk (memory tier cold). Payload indexes are created before the
-upload, as the Qdrant documentation advises. HNSW (m=16, ef_construct=100) is built once the
-upload is done: indexing_threshold is 0 during the upload, then set back to the default.
+float32, cosine, kept on disk (memory tier cold); a storage of int8 or binary adds quantized
+copies pinned in RAM, searched first and rescored with the float32 vectors. Payload indexes
+are created before the upload, as the Qdrant documentation advises. HNSW (m=16,
+ef_construct=100) is built once the upload is done: indexing_threshold is 0 during the
+upload, then set back to the default.
 
 Searches and the daily sync use the alias COLLECTION. A rebuild goes into a new collection,
 and the alias is moved to it in one request once its checks pass; the previous collection
@@ -35,6 +37,8 @@ PREFETCH_LIMIT = 100
 KEYWORD_FIELDS = ("arxiv_id", "primary_category", "categories")
 # first_submitted_at: the date filter of the API (phase 9).
 DATETIME_FIELDS = ("update_date", "first_submitted_at")
+STORAGES = ("float32", "int8", "binary")
+INT8_QUANTILE = 0.99
 
 
 def point_id(arxiv_id: str) -> str:
@@ -64,7 +68,33 @@ def payload(row: dict[str, Any], text: str | None = None) -> dict[str, Any]:
     return values
 
 
-def create_collection(client: Any, name: str, dense: bool, bm25_option: str | None) -> None:
+def quantization_config(storage: str) -> Any:
+    """Quantization of the dense vectors for a storage; None for float32 only."""
+    from qdrant_client import models
+
+    if storage == "float32":
+        return None
+    if storage == "int8":
+        return models.ScalarQuantization(
+            scalar=models.ScalarQuantizationConfig(
+                type=models.ScalarType.INT8,
+                quantile=INT8_QUANTILE,
+                memory=models.Memory.PINNED,
+            )
+        )
+    if storage == "binary":
+        return models.BinaryQuantization(
+            binary=models.BinaryQuantizationConfig(
+                encoding=models.BinaryQuantizationEncoding.ONE_BIT,
+                memory=models.Memory.PINNED,
+            )
+        )
+    raise ValueError(f"unknown storage {storage}")
+
+
+def create_collection(
+    client: Any, name: str, dense: bool, bm25_option: str | None, storage: str = "float32"
+) -> None:
     from qdrant_client import models
 
     if bm25_option is not None and bm25_option not in bm25.OPTIONS:
@@ -86,6 +116,7 @@ def create_collection(client: Any, name: str, dense: bool, bm25_option: str | No
         sparse_vectors_config=sparse,
         hnsw_config=models.HnswConfigDiff(m=HNSW_M, ef_construct=HNSW_EF_CONSTRUCT),
         optimizers_config=models.OptimizersConfigDiff(indexing_threshold=0),
+        quantization_config=quantization_config(storage) if dense else None,
     )
     for field in KEYWORD_FIELDS:
         client.create_payload_index(name, field, models.PayloadSchemaType.KEYWORD)
