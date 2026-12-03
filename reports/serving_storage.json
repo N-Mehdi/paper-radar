@@ -1,0 +1,39 @@
+{
+  "collection": "arxiv_source2_step189",
+  "alias": "arxiv_search",
+  "collection_behind_alias": "arxiv_source2_step189",
+  "storage": "int8",
+  "search": {
+    "hnsw_ef": 128,
+    "oversampling": 2.0
+  },
+  "quantized_in_ram_bytes": 2518505472,
+  "seconds": 1824.4,
+  "optimizer_seconds": 1821.2,
+  "before": {
+    "points": 3279304,
+    "segments": 7,
+    "status": "green",
+    "quantization": null,
+    "disk_bytes": {
+      "allocated": 16181157888,
+      "apparent": 16755700563
+    }
+  },
+  "after": {
+    "points": 3279304,
+    "segments": 7,
+    "status": "green",
+    "quantization": {
+      "scalar": {
+        "type": "int8",
+        "quantile": 0.9900000095367432,
+        "memory": "pinned"
+      }
+    },
+    "disk_bytes": {
+      "allocated": 18756009984,
+      "apparent": 19333630223
+    }
+  }
+}

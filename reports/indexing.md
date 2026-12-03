@@ -205,8 +205,8 @@ which was not traced):
 Switch (`paper_radar.index.switch`): with every check passed and the encoder service serving
 the fine-tuned model (`/health` gives the same model, sha256, text code sha256 and dimension
 as the metadata of the collection), the alias `arxiv_search` was moved from `arxiv` to
-`arxiv_source2_step189` in one request. `arxiv` is kept. The API `/health` then reported the
-new collection with status `ok`.
+`arxiv_source2_step189` in one request. `arxiv` was kept (and deleted on 2026-12-03, after
+phase 8). The API `/health` then reported the new collection with status `ok`.
 
 The Airflow image was rebuilt (it holds the alias code) and the DAG `paper_radar_daily`,
 paused during the rebuild, was resumed on 2026-12-02. Its first run on the new collection

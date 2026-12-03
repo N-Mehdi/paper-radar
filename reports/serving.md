@@ -158,7 +158,8 @@ The loss comes from the HNSW search, not from the quantization:
 
 The fallback is worse than int8 with `hnsw_ef` 128 on quality (nDCG@10 -0.0087) and on
 latency (63 ms against 10 ms at p50). Changing the rule, the grid or the HNSW parameters of
-the index is a change of plan and is left as an open decision.
+the index is a change of plan; the decision taken after these measures is in
+[Storage chosen after the grid](#storage-chosen-after-the-grid).
 
 ## Fusion with BM25: results
 
@@ -193,11 +194,69 @@ Reading, without changing the decision:
   vectors (the production one also holds the 6,856 papers of the daily sync and was updated
   by it); the gap was not analyzed further.
 
+## Storage chosen after the grid
+
+Decision of 2026-12-03, taken after the measures and outside the written rule.
+
+**Why the rule is set aside.** The rule admitted a configuration only if its loss against
+exact search was not significant. It had no non-inferiority margin: with 1,995 queries,
+every HNSW search loses significantly against exact search, so the rule could admit nothing
+and fell back to float32 with `hnsw_ef` 128. That fallback is dominated by int8 with
+`hnsw_ef` 128, on quality (d nDCG@10 -0.0185 against -0.0098) and on latency (62.9 against
+10.5 ms at p50). The rule thus picked a dominated option.
+
+**Choice: int8 with `hnsw_ef` 128**, as measured in the grid: scalar int8, quantile 0.99,
+`pinned` in RAM, `rescore` on, `oversampling` 2.0 (`paper_radar.serving.production`). The
+grid was not extended.
+
+**Applied in place** to `arxiv_source2_step189`, the collection behind the alias, by
+`paper_radar.serving.apply_storage` (raw numbers:
+[serving_storage.json](serving_storage.json)). The alias was not touched. The update of the
+quantization took 1,824 s of optimization, with the collection searchable throughout.
+
+| | Before | After |
+|---|---:|---:|
+| Points | 3,279,304 | 3,279,304 |
+| Quantization | none | int8, quantile 0.99, `pinned` |
+| Collection on disk (allocated) | 16.18 GB | 18.76 GB |
+| Vectors searched in RAM | none | 2.52 GB |
+
+New collections built by `paper_radar.index.build` take the same storage
+(`store.create_collection` with `production.STORAGE`).
+
+**Check on A2** ([serving_fusion_int8.json](serving_fusion_int8.json)): the fusion measure
+was run again on the collection, with the int8 dense side, as a check. Same queries,
+settings and code as [Fusion with BM25: results](#fusion-with-bm25-results); the five other
+collections of phase 8 had been deleted by then, so the Qdrant latencies are not comparable
+with that run. The last column is paired against the same mode on float32 (the first run).
+
+| Mode | nDCG@10 | Recall@100 | p50 / p95 (Qdrant) | d nDCG@10 int8 minus float32 |
+|---|---:|---:|---:|---|
+| dense only | 0.8643 | 0.9724 | 10.8 / 13.2 ms | +0.0053 [+0.0020, +0.0089] |
+| RRF, BM25 weight 1 | 0.9108 | 0.9930 | 18.5 / 24.2 ms | |
+| RRF, BM25 weight 0.5 | 0.9128 | 0.9935 | 18.9 / 24.1 ms | +0.0060 [+0.0027, +0.0097] |
+| RRF, BM25 weight 0.25 | 0.9131 | 0.9920 | 18.4 / 23.9 ms | |
+
+- Dense only on int8 is above float32 on the same collection, on nDCG@10 and on Recall@100
+  (+0.0075 [+0.0035, +0.0120]), consistent with the grid: the rescoring of 200 candidates
+  widens the graph search.
+- Applied as written to this run, the fusion rule would pick a BM25 weight of 0.25: d
+  nDCG@10 0.25 minus 0.5 is +0.0003 [-0.0024, +0.0029], and d Recall@100 is -0.0015
+  [-0.0035, 0.0000]. **The default stays RRF with a BM25 weight of 0.5**, the decision of
+  the first run; this run is a check, and the two weights are equal within noise.
+
+**Through the API** (300 A2 queries sent one at a time to `/search` from the host, after 50
+warm-up requests, top 10): p50 / p95 105 / 232 ms for `dense`, 154 / 262 ms for `hybrid`,
+17 / 22 ms for `bm25`. Before int8, `hybrid` took about 220 to 260 ms per request. The torch
+query encoder (p50 76.9 ms, [Encoder: results](#encoder-results)) is now most of the dense
+and hybrid time. `/health` reports the same model and sha256 for the index and the encoder,
+and the live tests (`tests/integration/test_api_live.py`) pass.
+
 ## Production after phase 8
 
 | Part | Setting |
 |---|---|
 | Encoder service | torch, float32, CPU (`paper-radar-encoder:0.2.0-finetuned`) |
-| Dense vectors | float32, `memory: cold`, HNSW `m` 16, `ef_construct` 100, searched with `hnsw_ef` 128 |
+| Dense vectors | float32 on disk (`memory: cold`) and int8 in RAM (`pinned`, quantile 0.99), HNSW `m` 16, `ef_construct` 100, searched with `hnsw_ef` 128, `rescore` on, `oversampling` 2.0 |
 | Default mode of `/search` | hybrid, RRF `k` 60, weights dense 1 and BM25 0.5, top 100 of each side |
 | Other modes | `dense`, `bm25`, through the `mode` parameter |
