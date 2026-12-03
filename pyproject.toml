@@ -20,6 +20,11 @@ analysis = [
     "matplotlib==3.11.2",
     "tokenizers==0.23.3",
 ]
+# The search API (docker/api) installs the project, api and index from requirements.txt.
+api = [
+    "fastapi==0.163.1",
+    "uvicorn==0.54.0",
+]
 dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.6",
@@ -32,6 +37,12 @@ encode = [
 encoder = [
     "fastapi==0.163.1",
     "uvicorn==0.54.0",
+]
+# ONNX export and int8 quantization of the encoder (phase 8).
+onnx = [
+    "onnx==1.23.2",
+    "onnxruntime==1.32.0",
+    "onnxscript==0.7.2",
 ]
 index = [
     "fastembed==0.9.1",
