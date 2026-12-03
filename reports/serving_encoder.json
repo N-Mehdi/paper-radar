@@ -1,0 +1,146 @@
+{
+  "model_sha256": "40ffd31f34e20c35ec0a98583df9bdd5b09c04859bc627759bf7327e50ae123b",
+  "onnx_sha256": "7e31b1e083e64a8f39e1ec925199e14792aced7821fb13981fca462bfd9f6095",
+  "threads": 10,
+  "counts": {
+    "pool": 200000,
+    "a2": 1995,
+    "a": 5000
+  },
+  "sizes_bytes": {
+    "torch_safetensors": 437951328,
+    "onnx_int8": 110408220
+  },
+  "versions": {
+    "torch": "2.15.0+cpu",
+    "transformers": "5.24.1",
+    "onnxruntime": "1.32.0"
+  },
+  "speed": {
+    "torch": {
+      "query": {
+        "p50_ms": 76.86,
+        "p95_ms": 134.88,
+        "mean_ms": 87.89
+      },
+      "documents_per_second": 3.25
+    },
+    "int8": {
+      "query": {
+        "p50_ms": 27.48,
+        "p95_ms": 44.02,
+        "mean_ms": 29.19
+      },
+      "documents_per_second": 5.88
+    }
+  },
+  "comparisons": {
+    "queries": {
+      "a2": {
+        "ndcg@10": {
+          "torch": 0.95861,
+          "int8": 0.9563,
+          "difference": {
+            "delta": -0.00231,
+            "ci_low": -0.00413,
+            "ci_high": -0.00048
+          }
+        },
+        "recall@100": {
+          "torch": 0.99499,
+          "int8": 0.99549,
+          "difference": {
+            "delta": 0.0005,
+            "ci_low": 0.0,
+            "ci_high": 0.0015
+          }
+        }
+      },
+      "a": {
+        "ndcg@10": {
+          "torch": 0.51334,
+          "int8": 0.51055,
+          "difference": {
+            "delta": -0.00279,
+            "ci_low": -0.00489,
+            "ci_high": -0.00059
+          }
+        },
+        "recall@100": {
+          "torch": 0.7742,
+          "int8": 0.7712,
+          "difference": {
+            "delta": -0.003,
+            "ci_low": -0.006,
+            "ci_high": 0.0
+          }
+        }
+      }
+    },
+    "queries_and_new_documents": {
+      "a2": {
+        "ndcg@10": {
+          "torch": 0.95861,
+          "int8": 0.95581,
+          "difference": {
+            "delta": -0.0028,
+            "ci_low": -0.00503,
+            "ci_high": -0.00057
+          }
+        },
+        "recall@100": {
+          "torch": 0.99499,
+          "int8": 0.99599,
+          "difference": {
+            "delta": 0.001,
+            "ci_low": 0.0,
+            "ci_high": 0.00251
+          }
+        }
+      },
+      "a": {
+        "ndcg@10": {
+          "torch": 0.51334,
+          "int8": 0.51019,
+          "difference": {
+            "delta": -0.00315,
+            "ci_low": -0.00578,
+            "ci_high": -0.00046
+          }
+        },
+        "recall@100": {
+          "torch": 0.7742,
+          "int8": 0.772,
+          "difference": {
+            "delta": -0.0022,
+            "ci_low": -0.0062,
+            "ci_high": 0.0016
+          }
+        }
+      }
+    }
+  },
+  "cosine_to_torch": {
+    "int8_a_documents": {
+      "min": 0.98164,
+      "median": 0.98882,
+      "mean": 0.98869
+    },
+    "int8_a2_queries": {
+      "min": 0.98118,
+      "median": 0.98847,
+      "mean": 0.98834
+    },
+    "int8_a_queries": {
+      "min": 0.97406,
+      "median": 0.98725,
+      "mean": 0.98712
+    }
+  },
+  "encode_seconds": {},
+  "onnx_int8_retained": false,
+  "phase7_ndcg@10": {
+    "a2": 0.95869,
+    "a": 0.51296
+  }
+}

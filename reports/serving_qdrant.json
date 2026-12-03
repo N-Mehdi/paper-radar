@@ -1,0 +1,194 @@
+{
+  "builds": {
+    "float32": {
+      "collection": "serving_float32",
+      "points": 3269967,
+      "upload_seconds": 482.6,
+      "index_seconds": 980.4
+    },
+    "int8": {
+      "collection": "serving_int8",
+      "points": 3269967,
+      "upload_seconds": 478.6,
+      "index_seconds": 420.2
+    },
+    "binary": {
+      "collection": "serving_binary",
+      "points": 3269967,
+      "upload_seconds": 483.8,
+      "index_seconds": 330.2
+    }
+  },
+  "queries": 1995,
+  "corpus": "outputs/corpus/arxiv_corpus.parquet",
+  "oversampling": {
+    "int8": 2.0,
+    "binary": 3.0
+  },
+  "int8_quantile": 0.99,
+  "limit": 100,
+  "vectors_in_ram_bytes": {
+    "float32": 10045338624,
+    "int8": 2511334656,
+    "binary": 313916832
+  },
+  "collections": {
+    "float32": {
+      "points": 3269967,
+      "segments": 7,
+      "status": "green"
+    },
+    "int8": {
+      "points": 3269967,
+      "segments": 7,
+      "status": "green"
+    },
+    "binary": {
+      "points": 3269967,
+      "segments": 7,
+      "status": "green"
+    }
+  },
+  "results": {
+    "exact": {
+      "ndcg@10": 0.8688,
+      "recall@100": 0.97945
+    },
+    "float32_ef64": {
+      "ndcg@10": 0.83603,
+      "recall@100": 0.93835,
+      "difference": {
+        "ndcg@10": {
+          "delta": -0.03277,
+          "ci_low": -0.04057,
+          "ci_high": -0.02509
+        },
+        "recall@100": {
+          "delta": -0.0411,
+          "ci_low": -0.05013,
+          "ci_high": -0.03208
+        }
+      },
+      "admissible": false,
+      "latency": {
+        "p50_ms": 36.96,
+        "p95_ms": 49.98,
+        "mean_ms": 37.81
+      }
+    },
+    "float32_ef128": {
+      "ndcg@10": 0.85031,
+      "recall@100": 0.95539,
+      "difference": {
+        "ndcg@10": {
+          "delta": -0.01849,
+          "ci_low": -0.02463,
+          "ci_high": -0.01311
+        },
+        "recall@100": {
+          "delta": -0.02406,
+          "ci_low": -0.03058,
+          "ci_high": -0.01754
+        }
+      },
+      "admissible": false,
+      "latency": {
+        "p50_ms": 62.94,
+        "p95_ms": 81.46,
+        "mean_ms": 64.0
+      }
+    },
+    "int8_ef64": {
+      "ndcg@10": 0.85506,
+      "recall@100": 0.9594,
+      "difference": {
+        "ndcg@10": {
+          "delta": -0.01374,
+          "ci_low": -0.01919,
+          "ci_high": -0.00894
+        },
+        "recall@100": {
+          "delta": -0.02005,
+          "ci_low": -0.02657,
+          "ci_high": -0.01404
+        }
+      },
+      "admissible": false,
+      "latency": {
+        "p50_ms": 8.71,
+        "p95_ms": 13.12,
+        "mean_ms": 9.26
+      }
+    },
+    "int8_ef128": {
+      "ndcg@10": 0.85901,
+      "recall@100": 0.96541,
+      "difference": {
+        "ndcg@10": {
+          "delta": -0.00979,
+          "ci_low": -0.01435,
+          "ci_high": -0.00568
+        },
+        "recall@100": {
+          "delta": -0.01404,
+          "ci_low": -0.01905,
+          "ci_high": -0.00902
+        }
+      },
+      "admissible": false,
+      "latency": {
+        "p50_ms": 10.49,
+        "p95_ms": 14.87,
+        "mean_ms": 11.02
+      }
+    },
+    "binary_ef64": {
+      "ndcg@10": 0.84396,
+      "recall@100": 0.94787,
+      "difference": {
+        "ndcg@10": {
+          "delta": -0.02484,
+          "ci_low": -0.03168,
+          "ci_high": -0.01828
+        },
+        "recall@100": {
+          "delta": -0.03158,
+          "ci_low": -0.0396,
+          "ci_high": -0.02406
+        }
+      },
+      "admissible": false,
+      "latency": {
+        "p50_ms": 9.91,
+        "p95_ms": 14.29,
+        "mean_ms": 10.45
+      }
+    },
+    "binary_ef128": {
+      "ndcg@10": 0.85378,
+      "recall@100": 0.9599,
+      "difference": {
+        "ndcg@10": {
+          "delta": -0.01502,
+          "ci_low": -0.02047,
+          "ci_high": -0.01025
+        },
+        "recall@100": {
+          "delta": -0.01955,
+          "ci_low": -0.02556,
+          "ci_high": -0.01404
+        }
+      },
+      "admissible": false,
+      "latency": {
+        "p50_ms": 12.89,
+        "p95_ms": 21.29,
+        "mean_ms": 14.15
+      }
+    }
+  },
+  "chosen": {
+    "storage": "float32",
+    "hnsw_ef": 128
+  }
+}

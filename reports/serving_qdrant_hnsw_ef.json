@@ -1,0 +1,49 @@
+{
+  "note": "Diagnostic outside the rule of reports/serving.md: serving_float32 searched with larger hnsw_ef, same A2 queries, same exact reference and same timing method as serving_qdrant.json. Not used for the choice.",
+  "collection": "serving_float32",
+  "queries": 1995,
+  "results": {
+    "float32_ef256": {
+      "ndcg@10": 0.85798,
+      "recall@100": 0.96491,
+      "difference": {
+        "ndcg@10": {
+          "delta": -0.01082,
+          "ci_low": -0.01537,
+          "ci_high": -0.00687
+        },
+        "recall@100": {
+          "delta": -0.01454,
+          "ci_low": -0.02005,
+          "ci_high": -0.00952
+        }
+      },
+      "latency": {
+        "p50_ms": 113.86,
+        "p95_ms": 143.43,
+        "mean_ms": 114.93
+      }
+    },
+    "float32_ef512": {
+      "ndcg@10": 0.86245,
+      "recall@100": 0.97143,
+      "difference": {
+        "ndcg@10": {
+          "delta": -0.00635,
+          "ci_low": -0.01008,
+          "ci_high": -0.00319
+        },
+        "recall@100": {
+          "delta": -0.00802,
+          "ci_low": -0.01253,
+          "ci_high": -0.00451
+        }
+      },
+      "latency": {
+        "p50_ms": 204.82,
+        "p95_ms": 255.01,
+        "mean_ms": 205.38
+      }
+    }
+  }
+}

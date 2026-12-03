@@ -1,0 +1,87 @@
+{
+  "collection": "arxiv_search",
+  "collection_behind_alias": "arxiv_source2_step189",
+  "points": 3276823,
+  "queries": 1995,
+  "dense_settings": {
+    "hnsw_ef": 128,
+    "oversampling": null
+  },
+  "rrf_k": 60,
+  "prefetch_limit": 100,
+  "results": {
+    "dense": {
+      "ndcg@10": 0.85902,
+      "recall@100": 0.96491,
+      "latency": {
+        "p50_ms": 116.22,
+        "p95_ms": 141.19,
+        "mean_ms": 117.33
+      }
+    },
+    "rrf_1": {
+      "ndcg@10": 0.9046,
+      "recall@100": 0.99298,
+      "latency": {
+        "p50_ms": 123.87,
+        "p95_ms": 149.11,
+        "mean_ms": 125.36
+      },
+      "difference": {
+        "ndcg@10": {
+          "delta": 0.04558,
+          "ci_low": 0.03837,
+          "ci_high": 0.05266
+        },
+        "recall@100": {
+          "delta": 0.02807,
+          "ci_low": 0.02055,
+          "ci_high": 0.03559
+        }
+      }
+    },
+    "rrf_0.5": {
+      "ndcg@10": 0.90686,
+      "recall@100": 0.99398,
+      "latency": {
+        "p50_ms": 125.38,
+        "p95_ms": 150.56,
+        "mean_ms": 126.42
+      },
+      "difference": {
+        "ndcg@10": {
+          "delta": 0.04784,
+          "ci_low": 0.03989,
+          "ci_high": 0.05535
+        },
+        "recall@100": {
+          "delta": 0.02907,
+          "ci_low": 0.02155,
+          "ci_high": 0.03659
+        }
+      }
+    },
+    "rrf_0.25": {
+      "ndcg@10": 0.90664,
+      "recall@100": 0.99198,
+      "latency": {
+        "p50_ms": 127.34,
+        "p95_ms": 153.37,
+        "mean_ms": 128.34
+      },
+      "difference": {
+        "ndcg@10": {
+          "delta": 0.04762,
+          "ci_low": 0.03888,
+          "ci_high": 0.05588
+        },
+        "recall@100": {
+          "delta": 0.02707,
+          "ci_low": 0.02005,
+          "ci_high": 0.03459
+        }
+      }
+    }
+  },
+  "chosen": "rrf_0.5"
+}
