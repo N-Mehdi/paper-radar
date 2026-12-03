@@ -3,4 +3,5 @@
 !README.md
 !src/
 !docker/encoder/requirements.txt
+!docker/api/requirements.txt
 **/__pycache__
