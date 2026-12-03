@@ -130,7 +130,6 @@ def test_grid_rule():
     params = qdrant_grid.search_params("binary", 64)
     assert params.quantization.oversampling == qdrant_grid.OVERSAMPLING["binary"]
     assert qdrant_grid.search_params(None, None).exact is True
-    assert qdrant_grid.quantization_config("float32") is None
 
 
 def test_grid_scores_match_point_ids():
@@ -188,3 +187,20 @@ def test_fusion_rule():
     for name in ("rrf_1", "rrf_0.25"):
         results[name]["difference"]["ndcg@10"] = interval(-0.01, 0.01)
     assert fusion.choose(results) == "dense"
+
+
+def test_storage_quantization_and_production_search():
+    pytest.importorskip("qdrant_client")
+    from paper_radar.index import store
+    from paper_radar.serving import production, qdrant_grid
+
+    assert store.quantization_config("float32") is None
+    int8 = store.quantization_config("int8").scalar
+    assert int8.quantile == store.INT8_QUANTILE
+    assert int8.memory == "pinned"
+    assert store.quantization_config("binary").binary.encoding == "one_bit"
+    with pytest.raises(ValueError, match="unknown storage"):
+        store.quantization_config("float16")
+    assert production.STORAGE == "int8"
+    assert production.SEARCH.oversampling == qdrant_grid.OVERSAMPLING[production.STORAGE]
+    assert production.SEARCH.hnsw_ef == 128
