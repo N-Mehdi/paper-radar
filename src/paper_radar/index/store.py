@@ -33,7 +33,8 @@ INDEXING_THRESHOLD = 10000
 RRF_K = 60
 PREFETCH_LIMIT = 100
 KEYWORD_FIELDS = ("arxiv_id", "primary_category", "categories")
-DATETIME_FIELDS = ("update_date",)
+# first_submitted_at: the date filter of the API (phase 9).
+DATETIME_FIELDS = ("update_date", "first_submitted_at")
 
 
 def point_id(arxiv_id: str) -> str:

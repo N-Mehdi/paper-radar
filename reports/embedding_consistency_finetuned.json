@@ -1,0 +1,32 @@
+{
+  "count": 200,
+  "min": 0.9999983310699463,
+  "median": 0.999998927116394,
+  "max": 0.9999992251396179,
+  "below_threshold": 0,
+  "passed": true,
+  "source": "finetuned",
+  "model": "paper-radar-bge-base-source2-step189",
+  "revision": "40ffd31f34e20c35ec0a98583df9bdd5b09c04859bc627759bf7327e50ae123b",
+  "seed": 20261130,
+  "threshold": 0.999,
+  "corpus_sha256": "384b1c83c448bb65bb74d8209ff7bb5004cc923f0ffafd3ac4dd7660b6762a31",
+  "cpu_dtype": "float32",
+  "cpu_seconds": 122.6,
+  "torch": "2.15.0+cpu",
+  "transformers": "5.24.1",
+  "torch_threads": 10,
+  "first_ids": [
+    "0705.2346",
+    "0707.3319",
+    "0707.4117",
+    "0810.0627",
+    "0811.3338"
+  ],
+  "gpu_compute_dtype": [
+    "float16"
+  ],
+  "gpu_device": [
+    "Tesla T4"
+  ]
+}

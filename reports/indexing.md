@@ -152,3 +152,66 @@ Notes:
 - The cold pass is one pass of 1,000 queries: pages read by the first queries serve the
   later ones, so the cold p50 is lower than a lone first query would see, and the cold p95
   shows the disk reads.
+
+## Collection `arxiv_source2_step189` (fine-tuned model)
+
+The fine-tuned model of phase 7 (`paper-radar-bge-base-source2-step189`, weights sha256
+`40ffd31f...ae123b`, not published) replaces bge-base in the index. Same corpus, same
+documents and same settings as above; only the dense vectors change. Raw numbers are in
+[indexing_build_finetuned.json](indexing_build_finetuned.json),
+[embedding_consistency_finetuned.json](embedding_consistency_finetuned.json),
+[indexing_checks_finetuned.json](indexing_checks_finetuned.json) and
+[index_switch.json](index_switch.json).
+
+Encoding on Kaggle: the same kernel as above, with the model source `finetuned`, reading the
+weights from the output of `paper-radar-train-pilot-source2` and checking their sha256 before
+encoding.
+
+| | |
+|---|---|
+| Code | commit `0e09bb8`, cloned from GitHub by the kernel |
+| Hardware | 2 x Tesla T4, one process per GPU, float16 weights |
+| Wall time of the script | 7,209 s |
+| Throughput | 454 documents/s for the two GPUs, 237 per GPU (13,818 GPU seconds) |
+| Output | 33 shards, 3,269,967 vectors, 9.5 GB |
+
+The output passed the same verification as the first encoding, with the fine-tuned model and
+its sha256 in place of the Hub revision. Vector norms are in [0.9999998, 1.0000001].
+
+CPU against GPU, same 200 positions (seed 20261130), the fine-tuned weights in float32 on the
+local CPU against the float16 vectors of Kaggle: minimum cosine 0.9999983, median 0.9999989,
+maximum 0.9999992, none below 0.999. The check passes.
+
+The collection was built next to `arxiv`, with a datetime index on `first_submitted_at` added
+for the date filter of the API.
+
+| Step | Time |
+|---|---:|
+| Output verification | 29 s |
+| `avg_len` over the corpus (8 processes) | 460 s |
+| BM25 encoding and upload | 1,838 s |
+| HNSW build until the collection is green | 4,753 s |
+
+Checks: exact count 3,269,967, 0 missing, 0 unexpected, 0 wrong point ids. Self-retrieval of
+the 5,000 dev titles, top 10 (BM25 does not depend on the model; its MRR@10 differs by 1e-4,
+which was not traced):
+
+| Mode | Hit@10 `arxiv` | Hit@10 new | MRR@10 `arxiv` | MRR@10 new |
+|---|---:|---:|---:|---:|
+| dense | 0.9764 | 0.9820 | 0.9417 | 0.9398 |
+| bm25 | 0.9824 | 0.9824 | 0.9270 | 0.9269 |
+| hybrid | 0.9876 | 0.9900 | 0.9464 | 0.9449 |
+
+Switch (`paper_radar.index.switch`): with every check passed and the encoder service serving
+the fine-tuned model (`/health` gives the same model, sha256, text code sha256 and dimension
+as the metadata of the collection), the alias `arxiv_search` was moved from `arxiv` to
+`arxiv_source2_step189` in one request. `arxiv` is kept. The API `/health` then reported the
+new collection with status `ok`.
+
+The Airflow image was rebuilt (it holds the alias code) and the DAG `paper_radar_daily`,
+paused during the rebuild, was resumed on 2026-12-02. Its first run on the new collection
+(`scheduled__2026-12-02T08:00:00+00:00`) passed every task in 1 h 44. `index_qdrant`
+applied the 10,750 papers updated since the export of the corpus, all encoded again by the
+encoder service on CPU (6,121 s); `check_index` found 3,276,823 points, equal to
+`papers_latest`, all 10,750 papers present with their version, and the 8 probe papers
+encoded again with a cosine of at least 0.9999985 to their build vectors.

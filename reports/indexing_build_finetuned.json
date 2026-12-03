@@ -1,0 +1,196 @@
+{
+  "collection": "arxiv_source2_step189",
+  "bm25": "sparse",
+  "verification": {
+    "problems": [],
+    "source": "finetuned",
+    "model": "paper-radar-bge-base-source2-step189",
+    "revision": "40ffd31f34e20c35ec0a98583df9bdd5b09c04859bc627759bf7327e50ae123b",
+    "shards": 33,
+    "rows": 3269967,
+    "norm_min": 0.9999998211860657,
+    "norm_max": 1.0000001192092896,
+    "commit": "0e09bb86eae017ecdcd1de1ad1adb4312dde65bd",
+    "dataset": "paper-radar-corpus, version 1",
+    "devices": [
+      "cuda:0",
+      "cuda:1"
+    ],
+    "wall_seconds": 7209.3,
+    "encode_seconds_sum": 13818.4,
+    "dev_queries": 5000
+  },
+  "verify_seconds": 29.2,
+  "shards": {
+    "0": {
+      "rows": 100000,
+      "prepare_seconds": 23.3,
+      "seconds": 47.7
+    },
+    "1": {
+      "rows": 100000,
+      "prepare_seconds": 28.6,
+      "seconds": 54.2
+    },
+    "2": {
+      "rows": 100000,
+      "prepare_seconds": 35.2,
+      "seconds": 65.0
+    },
+    "3": {
+      "rows": 100000,
+      "prepare_seconds": 35.6,
+      "seconds": 62.7
+    },
+    "4": {
+      "rows": 100000,
+      "prepare_seconds": 33.1,
+      "seconds": 61.8
+    },
+    "5": {
+      "rows": 100000,
+      "prepare_seconds": 35.7,
+      "seconds": 63.3
+    },
+    "6": {
+      "rows": 100000,
+      "prepare_seconds": 35.0,
+      "seconds": 64.5
+    },
+    "7": {
+      "rows": 100000,
+      "prepare_seconds": 36.7,
+      "seconds": 66.4
+    },
+    "8": {
+      "rows": 100000,
+      "prepare_seconds": 33.8,
+      "seconds": 63.2
+    },
+    "9": {
+      "rows": 100000,
+      "prepare_seconds": 36.2,
+      "seconds": 64.7
+    },
+    "10": {
+      "rows": 100000,
+      "prepare_seconds": 41.2,
+      "seconds": 71.7
+    },
+    "11": {
+      "rows": 100000,
+      "prepare_seconds": 34.5,
+      "seconds": 67.9
+    },
+    "12": {
+      "rows": 100000,
+      "prepare_seconds": 40.0,
+      "seconds": 73.2
+    },
+    "13": {
+      "rows": 100000,
+      "prepare_seconds": 39.9,
+      "seconds": 70.4
+    },
+    "14": {
+      "rows": 100000,
+      "prepare_seconds": 39.1,
+      "seconds": 72.3
+    },
+    "15": {
+      "rows": 100000,
+      "prepare_seconds": 33.2,
+      "seconds": 55.3
+    },
+    "16": {
+      "rows": 100000,
+      "prepare_seconds": 33.4,
+      "seconds": 56.0
+    },
+    "17": {
+      "rows": 100000,
+      "prepare_seconds": 27.4,
+      "seconds": 49.1
+    },
+    "18": {
+      "rows": 100000,
+      "prepare_seconds": 28.1,
+      "seconds": 50.0
+    },
+    "19": {
+      "rows": 100000,
+      "prepare_seconds": 27.8,
+      "seconds": 48.7
+    },
+    "20": {
+      "rows": 100000,
+      "prepare_seconds": 28.6,
+      "seconds": 48.9
+    },
+    "21": {
+      "rows": 100000,
+      "prepare_seconds": 28.5,
+      "seconds": 49.4
+    },
+    "22": {
+      "rows": 100000,
+      "prepare_seconds": 28.8,
+      "seconds": 49.8
+    },
+    "23": {
+      "rows": 100000,
+      "prepare_seconds": 29.4,
+      "seconds": 50.5
+    },
+    "24": {
+      "rows": 100000,
+      "prepare_seconds": 29.7,
+      "seconds": 51.3
+    },
+    "25": {
+      "rows": 100000,
+      "prepare_seconds": 29.7,
+      "seconds": 51.0
+    },
+    "26": {
+      "rows": 100000,
+      "prepare_seconds": 31.0,
+      "seconds": 52.4
+    },
+    "27": {
+      "rows": 100000,
+      "prepare_seconds": 30.8,
+      "seconds": 52.1
+    },
+    "28": {
+      "rows": 100000,
+      "prepare_seconds": 29.3,
+      "seconds": 50.0
+    },
+    "29": {
+      "rows": 100000,
+      "prepare_seconds": 24.0,
+      "seconds": 43.9
+    },
+    "30": {
+      "rows": 100000,
+      "prepare_seconds": 20.2,
+      "seconds": 40.2
+    },
+    "31": {
+      "rows": 100000,
+      "prepare_seconds": 19.5,
+      "seconds": 41.5
+    },
+    "32": {
+      "rows": 69967,
+      "prepare_seconds": 14.6,
+      "seconds": 29.0
+    }
+  },
+  "avg_len": 107.06228717292866,
+  "avg_len_seconds": 460.1,
+  "upload_seconds": 1838.4,
+  "index_seconds": 4753.4,
+  "points": 3269967
+}

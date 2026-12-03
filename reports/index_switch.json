@@ -1,0 +1,10 @@
+{
+  "alias": "arxiv_search",
+  "before": "arxiv",
+  "after": "arxiv_source2_step189",
+  "health": {
+    "model": "paper-radar-bge-base-source2-step189",
+    "revision": "40ffd31f34e20c35ec0a98583df9bdd5b09c04859bc627759bf7327e50ae123b"
+  },
+  "points": 3269967
+}
