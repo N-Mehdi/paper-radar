@@ -86,11 +86,15 @@ shard) and uploaded as the private Kaggle dataset `paper-radar-corpus`. The kern
 a manifest per shard.
 Searches and the daily sync use the alias `arxiv_search`. A rebuild goes into a new
 collection, and `paper_radar.index.switch` moves the alias to it once its checks pass; the
-previous collection is kept. The collection `arxiv` (phase 4) holds the vectors of the base
-model; the alias points to `arxiv_source2_step189`, which holds those of the fine-tuned model
-(section [Model weights](#model-weights)). Each collection holds one point per paper:
+previous collection is kept. The alias points to `arxiv_source2_step189`, which holds the
+vectors of the fine-tuned model (section [Model weights](#model-weights)); the collection
+`arxiv` of phase 4, with those of the base model, was deleted once the switch was checked.
+Each collection holds one point per paper:
 
-- `dense`: 768 float32 dimensions, cosine, HNSW `m=16`, `ef_construct=100`;
+- `dense`: 768 float32 dimensions on disk, cosine, HNSW `m=16`, `ef_construct=100`, with an
+  int8 copy in RAM (scalar quantization, quantile 0.99) searched first and rescored in
+  float32 (phase 8; `paper_radar.serving.apply_storage` applies it to an existing
+  collection);
 - `bm25`: sparse vectors from fastembed `Qdrant/bm25` (`k=1.2`, `b=0.75`, English Snowball
   stemmer, `avg_len` measured on the corpus), with the Qdrant `idf` modifier;
 - payload: `arxiv_id`, `version`, `title`, `primary_category`, `categories`,
@@ -246,7 +250,11 @@ for storage in float32 int8 binary; do
 done
 uv run --env-file .env python -m paper_radar.serving.qdrant_grid
 uv run --env-file .env python -m paper_radar.serving.fusion
+uv run --env-file .env python -m paper_radar.serving.apply_storage --collection arxiv_source2_step189
+uv run --env-file .env python -m paper_radar.serving.fusion --report reports/serving_fusion_int8.json
 ```
+
+The grid collections (`serving_*`) were deleted after the measures.
 
 The full stack is `postgres`, `seaweedfs`, `qdrant`, `encoder`, `api` and the Airflow
 services. A new machine also needs the initial load, the corpus encoding on Kaggle and a
@@ -268,9 +276,9 @@ raw numbers are in the linked reports.
 | 7 | Fine-tuning | `paper-radar-bge-base-source2-step189` against the base, nDCG@10: A2 0.9587 against 0.9212, A 0.5130 against 0.4654, LitSearch 0.4896 against 0.4529 (+0.0367 [+0.0200, +0.0539]); SCIDOCS 0.2094 against 0.2174 (-0.0080 [-0.0133, -0.0025]) | [finetune.md](reports/finetune.md) |
 | 7 | Re-encoding | Corpus encoded again with the fine-tuned model, CPU against GPU cosine at least 0.9999983; alias moved to `arxiv_source2_step189`; the daily run on it passed | [indexing.md](reports/indexing.md) |
 | 8 | ONNX int8 encoder | 110 MB against 438 MB, query p50 27.5 ms against 76.9 ms, but A2 nDCG@10 -0.0023 [-0.0041, -0.0005]: the service stays on torch | [serving.md](reports/serving.md) |
-| 8 | Qdrant storage | On A2 over 3.27 M vectors (exact nDCG@10 0.8688), every HNSW search loses significantly: float32 `hnsw_ef` 128 -0.0185, int8 -0.0098, binary -0.0150; none admissible, so float32 with `hnsw_ef` 128 stays | [serving.md](reports/serving.md) |
-| 8 | Fusion | RRF with a BM25 weight of 0.5: A2 nDCG@10 0.9069 against 0.8590 for dense only (+0.0478 [+0.0399, +0.0554]); default mode of the API | [serving.md](reports/serving.md) |
-| 9 | API | `/search` (modes, category and date filters) and `/health`, in docker compose, with unit and live tests | this section |
+| 8 | Qdrant storage | On A2 over 3.27 M vectors (exact nDCG@10 0.8688), every HNSW search loses significantly, so the rule (no non-inferiority margin) admitted none; its fallback, float32 `hnsw_ef` 128 (-0.0185, p50 63 ms), is dominated by int8 `hnsw_ef` 128 (-0.0098, p50 10.5 ms). int8 chosen after the measures and applied in place: 2.52 GB in RAM, dense A2 nDCG@10 0.8643, +0.0053 [+0.0020, +0.0089] over float32 on the production collection | [serving.md](reports/serving.md) |
+| 8 | Fusion | RRF with a BM25 weight of 0.5: A2 nDCG@10 0.9069 against 0.8590 for dense only (+0.0478 [+0.0399, +0.0554]) on float32; 0.9128 against 0.8643 on int8 (Qdrant p50 18.9 ms); default mode of the API | [serving.md](reports/serving.md) |
+| 9 | API | `/search` (modes, category and date filters) and `/health`, in docker compose, with unit and live tests; p50 through the API 154 ms in `hybrid`, mostly the torch query encoder | this section |
 
 A2 scores differ between phases 7 and 8: phase 7 ranks a pool of 200,000 papers by exact
 search, phase 8 searches the whole collection of 3.27 million papers.
