@@ -1,5 +1,9 @@
 # paper-radar
 
+Semantic search over arXiv papers (title and abstract), updated every day: dense search with
+a fine-tuned `bge-base-en-v1.5`, BM25, and their fusion, served by a FastAPI service over
+Qdrant.
+
 ## Data sources
 
 - Initial load: arXiv metadata snapshot published on Kaggle (`Cornell-University/arxiv`, CC0).
@@ -83,7 +87,8 @@ a manifest per shard.
 Searches and the daily sync use the alias `arxiv_search`. A rebuild goes into a new
 collection, and `paper_radar.index.switch` moves the alias to it once its checks pass; the
 previous collection is kept. The collection `arxiv` (phase 4) holds the vectors of the base
-model. Each collection holds one point per paper:
+model; the alias points to `arxiv_source2_step189`, which holds those of the fine-tuned model
+(section [Model weights](#model-weights)). Each collection holds one point per paper:
 
 - `dense`: 768 float32 dimensions, cosine, HNSW `m=16`, `ef_construct=100`;
 - `bm25`: sparse vectors from fastembed `Qdrant/bm25` (`k=1.2`, `b=0.75`, English Snowball
@@ -195,6 +200,80 @@ ENCODER_MODEL_SOURCE=finetuned
 ENCODER_WEIGHTS_DIR=./data/train_pilot_source2/train_pilot/source2/best
 docker compose up -d --build encoder
 ```
+
+## Search API
+
+The compose service `api` (`paper_radar.api`, FastAPI) serves the collection behind the
+alias `arxiv_search` on `http://127.0.0.1:8002`. The settings of production, chosen in
+phase 8 ([reports/serving.md](reports/serving.md)), are in `paper_radar.serving.production`.
+
+`GET /search` parameters:
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `q` | required | free query, 1 to 1,000 characters |
+| `mode` | `hybrid` | `dense`, `bm25`, or `hybrid` (RRF `k` 60, weights dense 1 and BM25 0.5, top 100 of each side) |
+| `limit` | 10 | 1 to 100 |
+| `category` | none | repeatable, at most 20; a paper matches if any of its categories (primary or cross-list) is listed |
+| `date_from`, `date_to` | none | first submission date, UTC days, both ends included |
+
+Each result gives `arxiv_id`, `version`, `title`, `primary_category`, `categories`,
+`first_submitted_at`, `update_date`, `url` (the arXiv abstract page) and `score`. Dense and
+hybrid searches need the encoder to serve the model of the collection and answer 503
+otherwise; BM25 works without the encoder.
+
+`GET /health` always answers 200, with `status` `ok` or `degraded`, the collection behind the
+alias, the model and revision of the collection and of the encoder, the default mode and the
+problems found.
+
+```bash
+docker compose up -d --build --wait
+curl -s 'http://127.0.0.1:8002/health'
+curl -s 'http://127.0.0.1:8002/search?q=sparse+attention+for+long+documents&category=cs.CL&date_from=2023-01-01&limit=5'
+```
+
+`docker/api/requirements.txt` is exported from `uv.lock` (groups `api` and `index`); CI checks
+that it matches, and the compose job runs the live API tests
+(`tests/integration/test_api_live.py`, with `API_URL`).
+
+The phase 8 measures (groups `onnx`, `index` and `encode`) run with:
+
+```bash
+uv run python -m paper_radar.embed.onnx_encoder
+uv run --env-file .env python -m paper_radar.serving.encoder_eval
+for storage in float32 int8 binary; do
+  uv run --env-file .env python -m paper_radar.serving.qdrant_grid --build "$storage"
+done
+uv run --env-file .env python -m paper_radar.serving.qdrant_grid
+uv run --env-file .env python -m paper_radar.serving.fusion
+```
+
+The full stack is `postgres`, `seaweedfs`, `qdrant`, `encoder`, `api` and the Airflow
+services. A new machine also needs the initial load, the corpus encoding on Kaggle and a
+collection build (sections above) before searches return results.
+
+## Results
+
+Every choice below was made by a rule written before its measure. Details, intervals and
+raw numbers are in the linked reports.
+
+| Phase | Subject | Result | Report |
+|---|---|---|---|
+| 1 | Initial load | Kaggle snapshot of 2026-11-21, 3,261,651 records, loaded by Spark into Parquet on S3 and PostgreSQL | |
+| 2 | Daily pipeline | Airflow DAG: OAI-PMH harvest, quality checks, idempotent merge; catchup on restart | |
+| 3 | Tokenization | Documents at 512 tokens (256 would cut 35.6% of papers), queries at 64; LaTeX normalization divides the papers cut at 512 by 5 | [tokenization.md](reports/tokenization.md) |
+| 4 | Indexing | 3,269,967 papers encoded on 2 T4 in 2 h; BM25 fastembed sparse kept over the Qdrant full-text index (nDCG@10 0.8892 against 0.8886 on the arXiv dev set, equal within noise); dense warm p50 7.0 ms | [indexing.md](reports/indexing.md) |
+| 5 | SCIDOCS, base model | nDCG@10 dense 0.2173 (MTEB card 0.2173), BM25 0.1572, hybrid 0.1971; Recall@100 dense 0.4953 | [scidocs.md](reports/scidocs.md) |
+| 6 | Daily indexing | CPU encoder service at about 2 documents/s; the sync and its checks run in the DAG | [daily_index.md](reports/daily_index.md) |
+| 7 | Fine-tuning | `paper-radar-bge-base-source2-step189` against the base, nDCG@10: A2 0.9587 against 0.9212, A 0.5130 against 0.4654, LitSearch 0.4896 against 0.4529 (+0.0367 [+0.0200, +0.0539]); SCIDOCS 0.2094 against 0.2174 (-0.0080 [-0.0133, -0.0025]) | [finetune.md](reports/finetune.md) |
+| 7 | Re-encoding | Corpus encoded again with the fine-tuned model, CPU against GPU cosine at least 0.9999983; alias moved to `arxiv_source2_step189`; the daily run on it passed | [indexing.md](reports/indexing.md) |
+| 8 | ONNX int8 encoder | 110 MB against 438 MB, query p50 27.5 ms against 76.9 ms, but A2 nDCG@10 -0.0023 [-0.0041, -0.0005]: the service stays on torch | [serving.md](reports/serving.md) |
+| 8 | Qdrant storage | On A2 over 3.27 M vectors (exact nDCG@10 0.8688), every HNSW search loses significantly: float32 `hnsw_ef` 128 -0.0185, int8 -0.0098, binary -0.0150; none admissible, so float32 with `hnsw_ef` 128 stays | [serving.md](reports/serving.md) |
+| 8 | Fusion | RRF with a BM25 weight of 0.5: A2 nDCG@10 0.9069 against 0.8590 for dense only (+0.0478 [+0.0399, +0.0554]); default mode of the API | [serving.md](reports/serving.md) |
+| 9 | API | `/search` (modes, category and date filters) and `/health`, in docker compose, with unit and live tests | this section |
+
+A2 scores differ between phases 7 and 8: phase 7 ranks a pool of 200,000 papers by exact
+search, phase 8 searches the whole collection of 3.27 million papers.
 
 ## Local maintenance
 
