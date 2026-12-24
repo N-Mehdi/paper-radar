@@ -31,12 +31,14 @@ Keyword search misses papers that describe the same idea in different words. pap
 
 ## Results
 
-| | Base model | paper-radar |
+| Measure | Before | After |
 |---|---|---|
-| LitSearch nDCG@10 (597 real literature-search questions) | 0.453 | **0.490** |
-| Held-out queries nDCG@10, hybrid vs dense | 0.864 | **0.913** |
-| Search latency in Qdrant (p50) | 63 ms (float32) | **10.8 ms (int8)** |
-| Papers truncated at 512 tokens | 0.88% (raw LaTeX) | **0.17% (normalized)** |
+| LitSearch nDCG@10 (597 real literature-search questions) | 0.453 (base bge) | **0.490** (fine-tuned) |
+| Held-out queries nDCG@10 | 0.864 (dense only) | **0.913** (hybrid) |
+| Search latency in Qdrant, p50 | 63 ms (float32) | **10.8 ms** (int8) |
+| Papers truncated at 512 tokens | 0.88% (raw LaTeX) | **0.17%** (normalized) |
+
+
 
 Scope: the model is tuned for free-text queries. It is slightly weaker than the base model at finding papers cited by a given paper (SCIDOCS, -0.8 nDCG@10), which is not the use case.
 
