@@ -1,6 +1,6 @@
 # paper-radar
 
-** Semantic search over 3.3M arXiv papers, updated every day, powered by a fine-tuned BERT embedding model.
+**Semantic search over 3.3M arXiv papers, updated every day, powered by a fine-tuned BERT embedding model.**
 
 Keyword search misses papers that describe the same idea in different words. paper-radar understands the question, not just the words: it combines a fine-tuned dense retriever with BM25 and returns the most relevant papers in about 150 ms.
 
@@ -22,7 +22,6 @@ curl -s 'http://127.0.0.1:8002/search?q=make+transformers+faster+on+long+documen
 
 Hybrid mode, 188 ms end to end. Each result also returns its categories, dates and a relevance score.
 
-
 ## Highlights
 
 - **3.3M papers, refreshed daily.** Spark bulk load, then a daily Airflow pipeline that harvests arXiv, checks the data and merges it idempotently. Missed days are caught up automatically.
@@ -33,7 +32,7 @@ Hybrid mode, 188 ms end to end. Each result also returns its categories, dates a
 
 ## How it works
 
-```
+```text
  arXiv snapshot (Kaggle) ──► Spark ──► Parquet on S3 ──► PostgreSQL
  arXiv OAI-PMH (daily)   ──► Airflow DAG ─────────────────────┘
                                                               │
@@ -57,8 +56,6 @@ Hybrid mode, 188 ms end to end. Each result also returns its categories, dates a
 | Search latency in Qdrant, p50 | 63 ms (float32) | **10.8 ms** (int8) |
 | Papers truncated at 512 tokens | 0.88% (raw LaTeX) | **0.17%** (normalized) |
 
-
-
 Scope: the model is tuned for free-text queries. It is slightly weaker than the base model at finding papers cited by a given paper (SCIDOCS, -0.8 nDCG@10), which is not the use case.
 
 Details: [tokenization](reports/tokenization.md) · [indexing](reports/indexing.md) · [fine-tuning](reports/finetune.md) · [serving](reports/serving.md)
@@ -71,7 +68,7 @@ docker compose up -d --build --wait
 curl -s 'http://127.0.0.1:8002/health'
 ```
 
-Then open the interactive docs at http://127.0.0.1:8002/docs, or query directly:
+Then open the interactive docs at <http://127.0.0.1:8002/docs>, or query directly:
 
 ```bash
 curl -s 'http://127.0.0.1:8002/search?q=sparse+attention+for+long+documents&category=cs.CL&date_from=2023-01-01&limit=5'
