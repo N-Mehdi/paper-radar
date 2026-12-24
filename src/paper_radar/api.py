@@ -79,7 +79,8 @@ class Backend:
         self.sparse_model: Any = None
         self.avg_len: float | None = None
         self.lock = threading.Lock()
-        self.checked_at = 0.0
+        # None until the first read: time.monotonic() can be close to 0 after a boot.
+        self.checked_at: float | None = None
         self.snapshot: dict[str, Any] = {}
 
     def collection_state(self) -> dict[str, Any]:
@@ -88,7 +89,11 @@ class Backend:
     def refresh(self, force: bool = False) -> dict[str, Any]:
         """Alias target, collection metadata and encoder identity, cached STATE_TTL_SECONDS."""
         with self.lock:
-            if not force and time.monotonic() - self.checked_at < STATE_TTL_SECONDS:
+            if (
+                not force
+                and self.checked_at is not None
+                and time.monotonic() - self.checked_at < STATE_TTL_SECONDS
+            ):
                 return self.snapshot
             found: dict[str, Any] = {"problems": []}
             try:

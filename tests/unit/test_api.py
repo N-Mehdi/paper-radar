@@ -173,6 +173,20 @@ def test_health_reports_the_identities():
     assert body["problems"] == ["the encoder does not serve the model of the index"]
 
 
+def test_first_refresh_reads_the_state_just_after_boot(monkeypatch):
+    # time.monotonic() starts near 0 at boot: the empty snapshot must not pass for a cached one.
+    now = [5.0]
+    monkeypatch.setattr(api.time, "monotonic", lambda: now[0])
+    encoder = FakeEncoder()
+    backend = api.Backend(FakeQdrant(metadata()), encoder, lambda avg_len: None)
+    first = backend.refresh()
+    assert first["dense_ready"] is True
+    now[0] += api.STATE_TTL_SECONDS - 1
+    assert backend.refresh() is first
+    now[0] += 1
+    assert backend.refresh() is not first
+
+
 def test_build_filter():
     assert search.build_filter() is None
     found = search.build_filter(["cs.CL"], date(2024, 1, 1), date(2024, 1, 31))
