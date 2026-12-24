@@ -12,6 +12,24 @@ Keyword search misses papers that describe the same idea in different words. pap
 - **Fast and lean.** int8 vector quantization in Qdrant with float32 rescoring: **10.8 ms** search over 3.3M vectors, 2.5 GB in RAM.
 - **Measured, not guessed.** Every choice is backed by bootstrap confidence intervals on held-out sets, and the base model reproduces its published SCIDOCS score to four decimals.
 
+## Example
+
+Searching for papers about "make transformers faster on long documents":
+
+```bash
+curl -s 'http://127.0.0.1:8002/search?q=make+transformers+faster+on+long+documents&limit=5'
+```
+
+| # | Paper | arXiv |
+|---|---|---|
+| 1 | An Empirical Evaluation of Encoder Architectures for Fast Real-Time Long Conversational Understanding | [2502.12458](https://arxiv.org/abs/2502.12458) |
+| 2 | CoLT5: Faster Long-Range Transformers with Conditional Computation | [2303.09752](https://arxiv.org/abs/2303.09752) |
+| 3 | Understanding Long Documents with Different Position-Aware Attentions | [2208.08201](https://arxiv.org/abs/2208.08201) |
+| 4 | Long-Range Transformer Architectures for Document Understanding | [2309.05503](https://arxiv.org/abs/2309.05503) |
+| 5 | An Exploration of Hierarchical Attention Transformers for Efficient Long Document Classification | [2210.05529](https://arxiv.org/abs/2210.05529) |
+
+Hybrid mode, 188 ms end to end. Each result also returns its categories, dates and a relevance score.
+
 ## How it works
 
 ```
