@@ -47,7 +47,7 @@ Details: [tokenization](reports/tokenization.md) · [indexing](reports/indexing.
 ## Quickstart
 
 ```bash
-cp .env.example .env          # fill in the values
+cp -n .env.example .env       # fill in the values
 docker compose up -d --build --wait
 curl -s 'http://127.0.0.1:8002/health'
 ```
