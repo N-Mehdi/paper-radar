@@ -126,10 +126,23 @@ services:
     build:
       context: .
       dockerfile: docker/api/Dockerfile
-    image: paper-radar-api:0.1.0
+    image: paper-radar-api:0.2.0
     environment:
       QDRANT_URL: http://qdrant:6333
       ENCODER_URL: http://encoder:8000
+      # /ask only: abstracts, model and traces. Without a key, /ask answers 503.
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT:-}
+      LANGSMITH_TRACING: ${LANGSMITH_TRACING:-false}
+      LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}
+      LANGSMITH_PROJECT: ${LANGSMITH_PROJECT:-paper-radar}
     ports:
       - "127.0.0.1:8002:8000"
     healthcheck:

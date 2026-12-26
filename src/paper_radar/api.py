@@ -1,4 +1,4 @@
-"""Search API: GET /search and GET /health.
+"""Search API: GET /search, POST /ask and GET /health.
 
 /search encodes the query with the encoder service (kind query: normalized text with the bge
 instruction) and searches the collection behind the alias store.COLLECTION with
@@ -10,11 +10,15 @@ Dense and hybrid searches need the encoder to serve the model of the collection:
 compares the (model, revision) of the encoder /health with the collection metadata and
 answers 503 when they differ. BM25 works without the encoder.
 
+/ask answers a question from the papers found (paper_radar.rag). It also needs LLM_API_KEY
+and the POSTGRES_ variables; without them it answers 503 and the rest of the API works.
+
 Settings: QDRANT_URL and ENCODER_URL from the environment.
 """
 
 from __future__ import annotations
 
+import math
 import os
 import threading
 import time
@@ -24,9 +28,10 @@ from datetime import date
 from typing import Annotated, Any, Literal
 
 from fastapi import FastAPI, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from paper_radar import search
+from paper_radar.config import MissingSettingError
 from paper_radar.index import bm25, state, store
 from paper_radar.serving import production
 from paper_radar.text.normalize import normalize_text
@@ -34,6 +39,8 @@ from paper_radar.text.normalize import normalize_text
 MAX_QUERY_CHARS = 1000
 MAX_LIMIT = 100
 MAX_CATEGORIES = 20
+# Longest wait for the rate limit of the model in one call of /ask.
+ASK_MAX_WAIT_SECONDS = 30.0
 PAYLOAD_FIELDS = [
     "arxiv_id",
     "version",
@@ -67,6 +74,33 @@ class SearchResponse(BaseModel):
     count: int
     took_ms: float
     results: list[Paper]
+
+
+class AskRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=MAX_QUERY_CHARS)
+    category: list[str] = Field(default=[], max_length=MAX_CATEGORIES)
+    date_from: date | None = None
+    date_to: date | None = None
+
+
+class Citation(BaseModel):
+    arxiv_id: str
+    title: str
+    url: str
+
+
+class AskResponse(BaseModel):
+    question: str
+    # False: no relevant paper, and answer says so.
+    found: bool
+    answer: str
+    citations: list[Citation]
+    queries: list[str]
+    model: str
+    llm_calls: int
+    # Part of took_ms spent waiting for the rate limit of the model.
+    waited_ms: float
+    took_ms: float
 
 
 class Backend:
@@ -139,6 +173,33 @@ class Backend:
             raise HTTPException(503, "dense search unavailable: " + "; ".join(snapshot["problems"]))
         return self.encoder.embed([text], "query")[0].tolist()
 
+    def find(
+        self,
+        text: str,
+        mode: str = production.DEFAULT_MODE,
+        limit: int = 10,
+        query_filter: Any = None,
+        with_payload: Any = False,
+    ) -> list[Any]:
+        """Scored points of a query with the production settings."""
+        vector = None
+        sparse = None
+        if mode in ("dense", "hybrid"):
+            vector = self.vector(text)
+        if mode in ("bm25", "hybrid"):
+            sparse = self.sparse(text)
+        return search.search(
+            self.client,
+            store.COLLECTION,
+            mode,
+            limit,
+            production.SEARCH,
+            vector=vector,
+            sparse=sparse,
+            query_filter=query_filter,
+            with_payload=with_payload,
+        )
+
 
 def default_backend() -> Backend:
     from paper_radar.encoder_client import EncoderClient
@@ -146,6 +207,36 @@ def default_backend() -> Backend:
     client = store.connect(os.environ["QDRANT_URL"])
     encoder = EncoderClient(os.environ["ENCODER_URL"])
     return Backend(client, encoder, bm25.load_sparse_model)
+
+
+def make_retriever(backend: Backend, dsn: str) -> Any:
+    """Search of the question answering graph: production mode, with the abstracts."""
+    from paper_radar.rag import sources
+
+    def retrieve(query: str, filters: sources.Filters, limit: int) -> list[sources.Source]:
+        points = backend.find(
+            query,
+            limit=limit,
+            query_filter=search.build_filter(
+                list(filters.categories), filters.date_from, filters.date_to
+            ),
+            with_payload=["arxiv_id"],
+        )
+        arxiv_ids = []
+        for point in points:
+            arxiv_ids.append(point.payload["arxiv_id"])
+        return sources.read_papers(dsn, arxiv_ids)
+
+    return retrieve
+
+
+def default_graph(backend: Backend, model: Any = None) -> Any:
+    """Graph with the model of the environment, or with a given ChatModel."""
+    from paper_radar.rag import graph, llm, sources
+
+    if model is None:
+        model = llm.from_environment(max_wait_seconds=ASK_MAX_WAIT_SECONDS)
+    return graph.build_graph(model, make_retriever(backend, sources.database_dsn()))
 
 
 def paper(point: Any) -> Paper:
@@ -164,12 +255,19 @@ def paper(point: Any) -> Paper:
     )
 
 
-def create_app(factory: Callable[[], Backend] = default_backend) -> FastAPI:
-    holder: dict[str, Backend] = {}
+def create_app(
+    factory: Callable[[], Backend] = default_backend,
+    graph_factory: Callable[[Backend], Any] = default_graph,
+) -> FastAPI:
+    holder: dict[str, Any] = {}
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         holder["backend"] = factory()
+        try:
+            holder["graph"] = graph_factory(holder["backend"])
+        except MissingSettingError as exc:
+            holder["graph_problem"] = str(exc)
         yield
         holder.clear()
 
@@ -206,20 +304,10 @@ def create_app(factory: Callable[[], Backend] = default_backend) -> FastAPI:
             raise HTTPException(422, "date_from is after date_to")
         backend = holder["backend"]
         started = time.perf_counter()
-        vector = None
-        sparse = None
-        if mode in ("dense", "hybrid"):
-            vector = backend.vector(q)
-        if mode in ("bm25", "hybrid"):
-            sparse = backend.sparse(q)
-        points = search.search(
-            backend.client,
-            store.COLLECTION,
+        points = backend.find(
+            q,
             mode,
             limit,
-            production.SEARCH,
-            vector=vector,
-            sparse=sparse,
             query_filter=search.build_filter(category, date_from, date_to),
             with_payload=PAYLOAD_FIELDS,
         )
@@ -233,6 +321,52 @@ def create_app(factory: Callable[[], Backend] = default_backend) -> FastAPI:
             count=len(results),
             took_ms=round(1000 * (time.perf_counter() - started), 1),
             results=results,
+        )
+
+    @app.post("/ask")
+    def run_ask(body: AskRequest) -> AskResponse:
+        from psycopg import OperationalError
+
+        from paper_radar.rag import graph, llm, sources
+
+        question = body.question.strip()
+        if not question:
+            raise HTTPException(422, "the question is empty")
+        if body.date_from and body.date_to and body.date_from > body.date_to:
+            raise HTTPException(422, "date_from is after date_to")
+        if "graph" not in holder:
+            raise HTTPException(503, "/ask is not available: " + holder["graph_problem"])
+        filters = sources.Filters(tuple(body.category), body.date_from, body.date_to)
+        started = time.perf_counter()
+        try:
+            state = graph.ask(holder["graph"], question, filters)
+        except llm.LLMDailyQuotaError as exc:
+            headers = {"Retry-After": str(math.ceil(exc.retry_after or 3600))}
+            raise HTTPException(503, str(exc), headers=headers) from exc
+        except llm.LLMRateLimitError as exc:
+            raise HTTPException(503, str(exc), headers={"Retry-After": "60"}) from exc
+        except llm.LLMError as exc:
+            raise HTTPException(502, str(exc)) from exc
+        except OperationalError as exc:
+            # The message of the driver can hold connection details.
+            raise HTTPException(503, "the abstracts are not available") from exc
+        cited = []
+        for source in state["cited"]:
+            cited.append(
+                Citation(
+                    arxiv_id=source.arxiv_id, title=source.title, url=ABS_URL + source.arxiv_id
+                )
+            )
+        return AskResponse(
+            question=question,
+            found=state["found"],
+            answer=state["answer"],
+            citations=cited,
+            queries=state["queries"],
+            model=state["model"],
+            llm_calls=state["llm_calls"],
+            waited_ms=round(1000 * state["waited_seconds"], 1),
+            took_ms=round(1000 * (time.perf_counter() - started), 1),
         )
 
     return app

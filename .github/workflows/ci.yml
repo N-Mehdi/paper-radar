@@ -40,7 +40,7 @@ jobs:
       - name: API requirements match uv.lock
         run: |
           uv export --format requirements-txt --no-hashes --no-emit-project \
-            --no-default-groups --group api --group index \
+            --no-default-groups --group api --group index --group rag \
             | diff - docker/api/requirements.txt
       - name: Tests
         run: uv run pytest

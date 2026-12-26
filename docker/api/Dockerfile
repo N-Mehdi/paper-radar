@@ -1,10 +1,10 @@
-# Search API (paper_radar.api): GET /search and GET /health, on CPU.
+# Search API (paper_radar.api): GET /search, POST /ask and GET /health, on CPU.
 FROM python:3.11.14-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
-# Versions from uv.lock (project, groups api and index). CI checks that this file matches
+# Versions from uv.lock (project, groups api, index and rag). CI checks that this file matches
 # `uv export`.
 COPY docker/api/requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt

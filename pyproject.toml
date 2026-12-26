@@ -20,7 +20,8 @@ analysis = [
     "matplotlib==3.11.2",
     "tokenizers==0.23.3",
 ]
-# The search API (docker/api) installs the project, api and index from requirements.txt.
+# The search API (docker/api) installs the project, api, index and rag from
+# requirements.txt.
 api = [
     "fastapi==0.163.1",
     "uvicorn==0.54.0",
@@ -47,6 +48,11 @@ onnx = [
 index = [
     "fastembed==0.9.1",
     "qdrant-client==1.20.0",
+]
+# Question answering (paper_radar.rag): the graph, its traces and its evaluation.
+rag = [
+    "langgraph==1.3.6",
+    "langsmith==0.18.3",
 ]
 spark = [
     "pyspark==4.2.1",
