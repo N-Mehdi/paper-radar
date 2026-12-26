@@ -14,6 +14,7 @@ models = pytest.importorskip("qdrant_client.models")
 from fastapi.testclient import TestClient  # noqa: E402
 
 from paper_radar import api, search  # noqa: E402
+from paper_radar.config import MissingSettingError  # noqa: E402
 from paper_radar.index import store  # noqa: E402
 
 PAYLOAD = {
@@ -63,7 +64,11 @@ def metadata():
     return {"model": INDEX_MODEL, "revision": INDEX_MODEL_SHA256, "avg_len": 107.0}
 
 
-def make_client(encoder=None):
+def no_graph(backend):
+    raise MissingSettingError("missing environment variables: LLM_API_KEY")
+
+
+def make_client(encoder=None, graph_factory=None):
     qdrant = FakeQdrant(metadata())
     encoder = encoder or FakeEncoder()
     loaded = []
@@ -73,7 +78,8 @@ def make_client(encoder=None):
         return SimpleNamespace(avg_len=avg_len)
 
     backend = api.Backend(qdrant, encoder, sparse_loader)
-    return TestClient(api.create_app(lambda: backend)), qdrant, encoder, loaded
+    app = api.create_app(lambda: backend, graph_factory or no_graph)
+    return TestClient(app), qdrant, encoder, loaded
 
 
 @pytest.fixture(autouse=True)
@@ -209,3 +215,105 @@ def test_dense_params_follow_the_quantization():
     assert quantized.quantization.oversampling == 3.0
     with pytest.raises(ValueError, match="unknown mode"):
         search.search(None, "c", "other", 10, search.SearchSettings())
+
+
+class FakeGraph:
+    """Compiled graph giving a fixed state, or raising."""
+
+    def __init__(self, result):
+        self.result = result
+        self.inputs = []
+
+    def invoke(self, inputs):
+        self.inputs.append(inputs)
+        if isinstance(self.result, Exception):
+            raise self.result
+        return self.result
+
+
+def ask_with(result, body):
+    pytest.importorskip("langgraph")
+    fake = FakeGraph(result)
+    client, _, _, _ = make_client(graph_factory=lambda backend: fake)
+    with client:
+        return client.post("/ask", json=body), fake
+
+
+def test_ask_returns_the_answer_and_its_papers():
+    from paper_radar.rag.sources import Filters, Source
+
+    state = {
+        "found": True,
+        "answer": "Yes [2401.00001].",
+        "cited": [Source("2401.00001", "Sparse attention", "text")],
+        "queries": ["sparse attention"],
+        "model": "fake",
+        "llm_calls": 3,
+        "waited_seconds": 0.25,
+    }
+    body = {"question": " Is it? ", "category": ["cs.CL"], "date_from": "2024-01-01"}
+    response, fake = ask_with(state, body)
+    assert response.status_code == 200
+    found = response.json()
+    assert found["answer"] == "Yes [2401.00001]."
+    assert found["citations"] == [
+        {
+            "arxiv_id": "2401.00001",
+            "title": "Sparse attention",
+            "url": "https://arxiv.org/abs/2401.00001",
+        }
+    ]
+    assert found["waited_ms"] == 250
+    assert fake.inputs[0]["question"] == "Is it?"
+    assert fake.inputs[0]["filters"] == Filters(("cs.CL",), date(2024, 1, 1), None)
+
+
+def test_ask_errors():
+    from psycopg import OperationalError
+
+    from paper_radar.rag import llm
+
+    cases = [
+        (llm.LLMRateLimitError("limited"), 503),
+        (llm.LLMDailyQuotaError("spent", 860.5), 503),
+        (llm.LLMError("refused"), 502),
+        (OperationalError("password=x"), 503),
+    ]
+    for error, status in cases:
+        response, _ = ask_with(error, {"question": "q"})
+        assert response.status_code == status
+        assert "password" not in response.text
+    assert ask_with({}, {"question": "  "})[0].status_code == 422
+    dates = {"question": "q", "date_from": "2024-02-01", "date_to": "2024-01-01"}
+    assert ask_with({}, dates)[0].status_code == 422
+
+
+def test_ask_gives_the_wait_of_the_daily_quota():
+    pytest.importorskip("langgraph")
+    from paper_radar.rag import llm
+
+    response, _ = ask_with(llm.LLMDailyQuotaError("spent", 860.5), {"question": "q"})
+    assert response.headers["Retry-After"] == "861"
+
+
+def test_ask_without_key_leaves_the_search_available():
+    pytest.importorskip("langgraph")
+    client, _, _, _ = make_client()
+    with client:
+        response = client.post("/ask", json={"question": "q"})
+        assert client.get("/search", params={"q": "x"}).status_code == 200
+    assert response.status_code == 503
+    assert "LLM_API_KEY" in response.json()["detail"]
+
+
+def test_retriever_searches_then_reads_the_abstracts(monkeypatch):
+    from paper_radar.rag import sources
+
+    monkeypatch.setattr(sources, "read_papers", lambda dsn, ids: (dsn, ids))
+    qdrant = FakeQdrant(metadata())
+    backend = api.Backend(qdrant, FakeEncoder(), lambda avg_len: None)
+    retrieve = api.make_retriever(backend, "dsn")
+    found = retrieve("q", sources.Filters(("cs.CL",)), 10)
+    assert found == ("dsn", ["2401.00001"])
+    assert qdrant.calls[0][1]["limit"] == 10
+    assert qdrant.calls[0][1]["prefetch"][0].filter == search.build_filter(["cs.CL"])
