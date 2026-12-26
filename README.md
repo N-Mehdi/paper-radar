@@ -45,6 +45,7 @@ Hybrid mode, 188 ms end to end. Each result also returns its categories, dates a
 | Data | Spark, Airflow 3, PostgreSQL, Parquet on S3 (SeaweedFS), arXiv OAI-PMH |
 | Model | PyTorch, Sentence Transformers, InfoNCE with GradCache, vLLM, Kaggle T4 GPUs |
 | Search | Qdrant (HNSW, int8 quantization, BM25, RRF), fastembed |
+| Question answering | LangGraph, open-weight LLMs on Groq, LangSmith |
 | Serving | FastAPI, Docker Compose, GitHub Actions CI |
 
 ## Results
@@ -89,6 +90,45 @@ A fresh machine needs the data and the index first: initial load (`spark/initial
 | `date_from`, `date_to` | none | first submission date, `YYYY-MM-DD` |
 
 Each result returns the arXiv id, title, categories, dates, score and a link to the paper. `GET /health` reports the status of the index and the encoder.
+
+`POST /ask` answers a question from the papers found, with their arXiv identifiers:
+
+```bash
+curl -s -X POST http://127.0.0.1:8002/ask -H 'Content-Type: application/json' \
+  -d '{"question": "How can the peak memory of graph neural network inference be reduced on edge devices?"}'
+```
+
+| Field | Default | Description |
+|---|---|---|
+| `question` | required | question in any language, answered in the same language |
+| `category` | none | list of arXiv categories |
+| `date_from`, `date_to` | none | first submission date, `YYYY-MM-DD` |
+
+The answer holds `found`, `answer`, `citations` (identifier, title, link), the search `queries` and the time spent. When no paper answers, `found` is false and `answer` is "aucun article pertinent trouvé".
+
+## Question answering
+
+```text
+question ──► rewrite ──► search (hybrid, top 10) ──► grade ──► answer with [arXiv ids]
+                ▲                                      │
+                └──────── nothing relevant, once ──────┴──► "aucun article pertinent trouvé"
+```
+
+- **Graph.** LangGraph (`paper_radar.rag.graph`), 3 model calls for most questions. The search is the one of `/search`; the abstracts come from PostgreSQL.
+- **Citations.** Identifiers that are not among the relevant papers are removed. An answer without a valid citation is asked once more, then refused.
+- **Model.** `openai/gpt-oss-120b` on Groq by default (`LLM_MODEL`). `LLM_BASE_URL` points to any other OpenAI compatible API, and any object with a `complete` method can replace the client (`paper_radar.rag.llm.ChatModel`).
+- **Free quotas.** Groq gives each model 10 requests and 8,000 tokens per minute, 100 requests and 200,000 tokens per day, about 30 questions a day. The client waits for the limits per minute and retries an HTTP 429 after `Retry-After`. When the day is spent, `/ask` answers 503 with the time to wait.
+- **Settings.** `LLM_API_KEY` is required. Without it `/ask` answers 503 and the rest of the API works.
+- **Traces.** With `LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY`, questions, abstracts, answers and token counts are sent to LangSmith.
+
+Evaluation on the 30 questions of [questions.jsonl](splits/rag_eval/questions.jsonl): 27 written from papers drawn at random outside the training set, and 3 that no paper answers. It scores whether the expected paper is retrieved and cited, and whether every claim is supported by the cited abstracts, according to a judge from another family, `qwen/qwen3.8-27b` (`RAG_JUDGE_MODEL`).
+
+```bash
+uv sync --all-groups
+uv run --env-file .env python -m paper_radar.rag.evaluation   # writes reports/rag_eval.json
+```
+
+Answers and verdicts are saved one by one. If a daily quota is reached, the same command continues later where it stopped.
 
 ## Daily pipeline
 
